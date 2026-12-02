@@ -13,6 +13,7 @@ const object = z.record(z.string(), z.unknown());
 /** Read-only recovery: preserve usable fields and report every absent/invalid consumed value. */
 export function mapCartForDisplay(input: unknown): ServerCart {
   const storefront = z.object({
+    message: z.string().trim().nullish().catch(null),
     items: z.array(z.record(z.string(), z.unknown())),
     pay_detail: z.record(z.string(), z.unknown()),
     shipping_methods: z.array(z.object({
@@ -42,6 +43,7 @@ export function mapCartForDisplay(input: unknown): ServerCart {
       })),
     });
     cart.storefront = true;
+    cart.message = storefront.data.message || null;
     cart.shippingMethods = storefront.data.shipping_methods ?? [];
     const paymentAmount = (key: string) => amount.nullish().catch(null).parse(pay_detail[key]) ?? null;
     cart.paymentDetails = {

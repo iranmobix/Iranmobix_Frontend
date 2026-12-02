@@ -4,6 +4,7 @@ import ProductMobileGalleryControls from "./product-mobile-gallery-controls";
 
 import ProductMobileSeller from "./product-mobile-seller";
 
+import { ProductDetailCurrencyProvider } from "../product-display-currency";
 import { useState } from "react";
 import { useProductTomanPricing } from "@/features/product/hooks/use-product-toman-pricing";
 import {
@@ -54,7 +55,7 @@ function SectionPlaceholder({
       </h2>
       {settled ? (
         <p className="text-xs leading-6 text-neutral-500">
-          اطلاعات این بخش از بک دریافت نشده است.
+          اطلاعات این بخش هنوز در دسترس نیست.
         </p>
       ) : (
         <>
@@ -110,7 +111,7 @@ function MarketplacePricing({
         original: tier.original,
         label:
           tier.minimum === null
-            ? "تعداد از بک دریافت نشده"
+            ? "تعداد مشخص نشده"
             : tier.maximum === null
               ? `از ${money(tier.minimum)} عدد`
               : `${money(tier.minimum)} تا ${money(tier.maximum)} عدد`,
@@ -118,7 +119,7 @@ function MarketplacePricing({
     />
   );
 }
-export default function MarketplaceProductDetailsView({
+function MarketplaceProductDetailsView({
   product,
   notice,
   onRetry,
@@ -153,7 +154,7 @@ export default function MarketplaceProductDetailsView({
             items={buildProductDetailBreadcrumb(product)}
           />
         </div>
-        <div className="flex items-center gap-4">
+        <div className="me-auto flex shrink-0 items-center gap-4 lg:me-0 lg:ms-auto">
           <div className="hidden lg:block"><ProductDetailActions slug={product.slug} title={product.title} /></div>
           <ProductCurrencyLabel />
         </div>
@@ -321,7 +322,7 @@ export default function MarketplaceProductDetailsView({
             compactSummary
             header={
               <ProductPurchasePreview
-                title={product.englishTitle || product.title}
+                title={product.persianTitle?.trim() || product.englishTitle?.trim() || product.title}
                 image={product.gallery[0]?.url}
                 seller={product.seller}
               />
@@ -355,6 +356,11 @@ export default function MarketplaceProductDetailsView({
                   disabled={!product.slug || quantityEditing}
                   className="h-10 min-w-0 flex-1"
                 />
+                {product.officialUrl && (
+                  <div className="[&_a]:h-10 [&_a]:text-desktop-label-m [&_a]:text-primary-600">
+                    <ProductDetailSource source={product.source} url={product.officialUrl} compact />
+                  </div>
+                )}
               </div>
             }
           />
@@ -362,4 +368,8 @@ export default function MarketplaceProductDetailsView({
       </div>
     </div>
   );
+}
+
+export default function MarketplaceProductDetailsWithCurrency(props: React.ComponentProps<typeof MarketplaceProductDetailsView>) {
+  return <ProductDetailCurrencyProvider key={props.product.slug}><MarketplaceProductDetailsView {...props} /></ProductDetailCurrencyProvider>;
 }

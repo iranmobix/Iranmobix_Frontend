@@ -1,4 +1,4 @@
-import axios from "axios";
+import { getUserFacingError } from "../../../shared/utils/user-facing-error";
 import { latinDigits } from "../utils/panel-form.utils";
 import { authApi } from "@/features/auth/api/auth.api";
 import type {
@@ -34,40 +34,11 @@ import type {
 import type { CustomerProfilePatch } from "../types/user-panel-api.types";
 
 function mobileChangeError(issue: unknown): Error {
-  if (axios.isAxiosError(issue)) {
-    const body = issue.response?.data;
-    const apiError = body?.error;
-    const fields = apiError?.fields;
-    if (fields && typeof fields === "object") {
-      const detail = Object.values(fields)
-        .flatMap((value) => (Array.isArray(value) ? value : [value]))
-        .find((value) => typeof value === "string");
-      if (typeof detail === "string") return new Error(detail);
-    }
-    if (typeof apiError?.message === "string")
-      return new Error(apiError.message);
-    if (typeof body?.message === "string") return new Error(body.message);
-    if (issue.response?.status === 429)
-      return new Error("برای درخواست دوباره کمی صبر کنید.");
-  }
-  return issue instanceof Error ? issue : new Error("تغییر شماره ناموفق بود.");
+  return new Error(getUserFacingError(issue, "تغییر شماره ناموفق بود."));
 }
 
 function customerTicketError(issue: unknown): Error {
-  if (axios.isAxiosError(issue)) {
-    const body = issue.response?.data;
-    if (typeof body?.detail === "string") return new Error(body.detail);
-    if (typeof body?.message === "string") return new Error(body.message);
-    if (typeof body?.error?.message === "string") return new Error(body.error.message);
-    const fields = body?.error?.fields;
-    if (fields && typeof fields === "object") {
-      const detail = Object.values(fields)
-        .flatMap((value) => (Array.isArray(value) ? value : [value]))
-        .find((value) => typeof value === "string");
-      if (typeof detail === "string") return new Error(detail);
-    }
-  }
-  return issue instanceof Error ? issue : new Error("عملیات تیکت ناموفق بود.");
+  return new Error(getUserFacingError(issue, "عملیات تیکت ناموفق بود."));
 }
 
 function toProfilePatch(change: PanelAccountChange): CustomerProfilePatch | null {
@@ -143,8 +114,8 @@ export const userPanelService = {
   async addFavorite(slug: string) {
     return customerFavoritesApi.add(slug);
   },
-  async getComments() {
-    return (await customerCommentsApi.list()).map(mapCustomerComment);
+  async getComments(signal?: AbortSignal) {
+    return (await customerCommentsApi.list(signal)).map(mapCustomerComment);
   },
   async replyToTicket(input: PanelTicketReplyInput) {
     if (!input.ticket.canReply)
@@ -233,7 +204,7 @@ export const userPanelService = {
   redirectWalletCharge(response: Awaited<ReturnType<typeof customerWalletApi.charge>>) {
     const method = response.redirect_method.toUpperCase();
     if (method !== "GET" && method !== "POST")
-      throw new Error("روش انتقال به درگاه از سمت بک‌اند معتبر نیست.");
+      throw new Error("اتصال به درگاه پرداخت امکان‌پذیر نیست. لطفاً کمی بعد دوباره تلاش کنید.");
     redirectToOnlineGateway({
       method,
       url: response.payment_url,
@@ -243,8 +214,8 @@ export const userPanelService = {
   async getPayments() {
     return (await customerPaymentsApi.list()).map(mapCustomerPayment);
   },
-  async getOrders() {
-    return (await customerOrdersApi.list()).map(mapCustomerOrder);
+  async getOrders(signal?: AbortSignal) {
+    return (await customerOrdersApi.list(signal)).map(mapCustomerOrder);
   },
   async getAccount(): Promise<UserPanelAccount> {
     return mapCustomerProfile(await customerProfileApi.get());

@@ -1,10 +1,13 @@
+export type ProductCommentReplyPreview = { author: string; text: string; avatar?: string };
+
 export type ProductCommentPreview = {
   id: string;
   author: string;
   date: string;
   dateTime?: string;
   text: string;
-  reply?: { author: string; avatar: string; text: string };
+  reply?: ProductCommentReplyPreview;
+  replies?: readonly ProductCommentReplyPreview[];
 };
 
 // Empty API examples do not establish comment item schemas yet.

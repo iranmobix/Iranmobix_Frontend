@@ -100,7 +100,7 @@ test("mobile footer includes the centered brand, contact link, social row and th
 test("desktop contact section retains its phone and address",()=>{
   const Contact=harness().load("features/landing/components/Footer/FooterContact").default;
   const html=renderToStaticMarkup(React.createElement(Contact));
-  assert.ok(html.includes('href="tel:03136637634"'));
+  assert.ok(html.includes('href="tel:02128426063"'));
   assert.ok(html.includes("اصفهان، خیابان شریف واقفی"));
   assert.ok(html.includes("iranmobix@gmail.com"));
 });

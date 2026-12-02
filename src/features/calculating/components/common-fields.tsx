@@ -84,7 +84,7 @@ export function CommonFields() {
           </div>
           {errors.cargoCategory && <p className="text-sm text-red-500">{errors.cargoCategory.message}</p>}
           {categories.isError && <p role="alert" className="text-sm text-red-500">{getCalculatingError(categories.error)} <button type="button" onClick={() => void categories.refetch()}>تلاش مجدد</button></p>}
-          {categories.isSuccess && !categories.data.length && <p className="text-sm text-red-500">دسته‌بندی فعالی از بک دریافت نشد.</p>}
+          {categories.isSuccess && !categories.data.length && <p className="text-sm text-red-500">در حال حاضر دسته‌بندی قابل انتخابی وجود ندارد. لطفاً کمی بعد دوباره مراجعه کنید.</p>}
         </div>
       )} />
 

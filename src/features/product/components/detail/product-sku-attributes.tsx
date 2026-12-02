@@ -61,7 +61,7 @@ export default function ProductSkuAttributes({
                 <option value="" disabled>
                   {options.length
                     ? "انتخاب کنید…"
-                    : "گزینه‌ای از بک دریافت نشده است"}
+                    : "در حال حاضر گزینه‌ای برای انتخاب وجود ندارد"}
                 </option>
                 {options.map((option) => (
                   <option key={option} value={option}>

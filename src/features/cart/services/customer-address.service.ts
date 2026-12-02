@@ -1,4 +1,4 @@
-import axios from "axios";
+import { getUserFacingError } from "../../../shared/utils/user-facing-error";
 import { checkoutPaymentApi } from "../api/checkout-payment.api";
 import {
   customerCityListSchema,
@@ -86,32 +86,7 @@ export async function deleteCustomerAddress(id: string): Promise<void> {
   const response = await checkoutPaymentApi.deleteAddress(parseAddressId(id));
   assertAddressMutationSucceeded(response);
 }
-export function getAddressError(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    if (error.response?.status === 401)
-      return "نشست ورود معتبر نیست؛ دوباره وارد شوید.";
-    const data = error.response?.data;
-    if (data && typeof data === "object") {
-      const fields = data.error?.fields ?? data;
-      const details = Object.entries(fields)
-        .filter(([key]) => key !== "error")
-        .flatMap(([key, value]) =>
-          typeof value === "string"
-            ? [key + ": " + value]
-            : Array.isArray(value)
-              ? value
-                  .filter((v) => typeof v === "string")
-                  .map((v) => key + ": " + v)
-              : [],
-        );
-      if (details.length) return details.join("؛ ");
-      if (typeof data.error?.message === "string") return data.error.message;
-    }
-  }
-  return error instanceof Error && !axios.isAxiosError(error)
-    ? error.message
-    : "عملیات آدرس تأیید نشد؛ پیش از تلاش مجدد فهرست آدرس‌ها را بررسی کنید.";
-}
+export function getAddressError(error: unknown): string { return getUserFacingError(error, "عملیات آدرس تأیید نشد؛ پیش از تلاش مجدد فهرست آدرس‌ها را بررسی کنید."); }
 
 export async function getCustomerAddresses(signal?: AbortSignal) {
   const response = customerAddressListSchema.parse(
@@ -125,9 +100,9 @@ export async function getCustomerAddresses(signal?: AbortSignal) {
         a.display_title ||
         a.address_title ||
         a.title ||
-        "عنوان آدرس از بک دریافت نشده",
+        "آدرس تحویل",
       description:
-        a.display_address || a.address || "متن آدرس از بک دریافت نشده",
+        a.display_address || a.address || "جزئیات آدرس در دسترس نیست",
       provinceId: a.province,
       province: a.province_name,
       cityId: a.city,

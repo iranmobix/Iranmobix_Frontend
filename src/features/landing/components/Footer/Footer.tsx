@@ -12,7 +12,7 @@ const Footer = () => {
         <FooterMobile />
 
         <div className="mx-auto hidden max-w-[1248px] px-6 pt-14 pb-10 sm:px-8 lg:block lg:px-6 lg:pb-12">
-          <div className="grid grid-cols-1 items-start gap-10 sm:grid-cols-2 sm:gap-12 lg:grid-cols-[243px_314px_224px] lg:justify-between lg:gap-8">
+          <div className="grid grid-cols-1 items-start gap-10 sm:grid-cols-2 sm:gap-12 lg:grid-cols-[243px_max-content_max-content] lg:justify-between lg:gap-8">
             <FooterAbout />
             <FooterContact />
             <FooterLicenses />

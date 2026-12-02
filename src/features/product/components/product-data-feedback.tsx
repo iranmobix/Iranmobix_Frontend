@@ -10,7 +10,6 @@ const ProductDataFeedback = ({
   isError,
   isMock,
   isFetching,
-  onUseMock,
   onUseApi,
 }: ProductDataFeedbackProps) => {
   if (!isError && !isMock) return null;
@@ -22,9 +21,9 @@ const ProductDataFeedback = ({
       <p>
         {isError
           ? isMock
-            ? "دریافت دادهٔ نمونه ناموفق بود."
-            : "دریافت یا پردازش اطلاعات از بک ناموفق بود."
-          : "در حال نمایش دادهٔ نمونه هستید. این داده‌ها لزوماً مربوط به محصول یا فیلترهای انتخاب‌شده نیستند."}
+            ? "اطلاعات این صفحه فعلاً در دسترس نیست."
+            : "اطلاعات این بخش فعلاً در دسترس نیست. لطفاً دوباره تلاش کنید."
+          : "این صفحه در حالت پیش‌نمایش است."}
       </p>
       <div className="flex flex-wrap gap-3">
         <button
@@ -33,18 +32,9 @@ const ProductDataFeedback = ({
           onClick={onUseApi}
           className="rounded-md border border-primary-300 px-4 py-2 text-primary-700 disabled:opacity-50"
         >
-          {isMock ? "دریافت دوباره از بک" : "تلاش دوباره"}
+          {isMock ? "تلاش دوباره" : "تلاش دوباره"}
         </button>
-        {isError && !isMock && (
-          <button
-            type="button"
-            disabled={isFetching}
-            onClick={onUseMock}
-            className="rounded-md bg-primary-700 px-4 py-2 text-white disabled:opacity-50"
-          >
-            نمایش دادهٔ نمونه
-          </button>
-        )}
+
       </div>
     </div>
   );

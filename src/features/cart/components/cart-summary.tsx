@@ -1,3 +1,4 @@
+import { getCartQuoteMessage } from "../utils/cart-quote-message";
 import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCartMoney } from "../utils/cart.utils";
@@ -12,6 +13,7 @@ export type CartSummaryProps = {
   idPrefix?: string;
   items?: ReadonlyArray<Pick<ServerCartItem, "shippingMethod">>;
   paymentDetails?: CartPaymentDetails;
+  message?: string | null;
   dataIssues?: CartDataIssue[];
   totals: {
     quantity: number;
@@ -34,10 +36,10 @@ const hasPositiveAmount = (value: string | number | null | undefined) =>
 
 const money = (value: string | number | null, currency: string) =>
   value === null || value === ""
-    ? "از بک نمی‌آید"
+    ? "در دسترس نیست"
     : formatCartMoney(value, currency === "TOMAN" ? "تومان" : currency);
 
-function SummaryPrice({
+export function SummaryPrice({
   toman,
   cny,
 }: {
@@ -68,7 +70,9 @@ const CartSummary = ({
   unavailableReason,
   dataIssues,
   paymentDetails,
+  message,
 }: CartSummaryProps) => {
+  const quoteMessage = getCartQuoteMessage(paymentDetails, message);
   const requiresExpressQuote = items.some(
     (item) => item.shippingMethod === "air_express",
   );
@@ -81,13 +85,13 @@ const CartSummary = ({
     ? paymentDetails.discountToman
     : totals.discount;
   const showSavings =
-    hasPositiveAmount(savings) &&
+    !quoteMessage && hasPositiveAmount(savings) &&
     (paymentDetails || !getCartFieldNote(dataIssues, "discount_total"));
   const quantityLabel = Number.isSafeInteger(totals.quantity)
     ? " (" + totals.quantity.toLocaleString("fa-IR") + " کالا)"
     : "";
   const costs =
-    paymentDetails && !isExpressOnly
+    paymentDetails && !isExpressOnly && !quoteMessage
       ? [
           ["حمل و نقل بین‌الملل", paymentDetails.internationalTransitToman],
           ["بیمه", paymentDetails.insuranceToman],
@@ -150,7 +154,7 @@ const CartSummary = ({
             </dd>
           </div>
         )}
-        {!isExpressOnly && (
+        {!isExpressOnly && !quoteMessage && (
           <div className="flex items-baseline justify-between gap-4 px-4 pt-7 pb-6 text-neutral-900">
             <dt className="text-mobile-body-m lg:text-desktop-body-m leading-relaxed">
               مجموع سبد خرید
@@ -165,7 +169,10 @@ const CartSummary = ({
         )}
       </dl>
       <div className="space-y-4 px-4 pt-4 pb-7">
-        {requiresExpressQuote && (
+        {quoteMessage && (
+          <p role="status" className="text-mobile-caption lg:text-desktop-caption text-secondary-600 flex items-start gap-1.5 leading-6"><Info size={14} aria-hidden="true" className="mt-1 shrink-0" /><span>{quoteMessage}</span></p>
+        )}
+        {requiresExpressQuote && !quoteMessage && (
           <p className="text-mobile-caption lg:text-desktop-caption text-secondary-600 flex items-start gap-1.5 pt-6 pb-4 leading-6">
             <Info size={14} aria-hidden="true" className="mt-1 shrink-0" />
             <span>

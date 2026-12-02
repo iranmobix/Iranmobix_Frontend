@@ -133,7 +133,7 @@ export default function CheckoutReceiptModal({
         </div>
         {file && !trackingNumber.trim() && (
           <p className="text-amber-700">
-            طبق قرارداد بک، همراه فایل شماره پیگیری رسید را هم وارد کنید.
+            شماره پیگیری را همراه رسید پرداخت وارد کنید.
           </p>
         )}
         {Boolean(error) && (

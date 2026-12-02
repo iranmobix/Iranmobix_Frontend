@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { queryOptions } from "@tanstack/react-query";
 import { httpGet, httpPost } from "@/shared/api";
+import { getImportAuthorization } from "../utils/import-auth";
+export { ImportLoginRequiredError, isImportLoginRequired } from "../utils/import-auth";
 import { importUrlSchema } from "../schemas/importer.schema";
 
 const endpoint = "/api/product/import/";
@@ -62,7 +64,7 @@ export function getSingleProductImportError(response?: SingleProductImport) {
   )
     return "دریافت محصول ناموفق بود.";
   if (isSingleProductImportSettled(response) && !response.product)
-    return "پردازش تمام شد، اما اطلاعات محصول از بک دریافت نشد.";
+    return "اطلاعات این محصول فعلاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.";
   return null;
 }
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -117,11 +119,15 @@ export function reconcileSingleProductImport(
 export function singleProductImportStartOptions(url?: string) {
   return queryOptions({
     queryKey: ["single-product-import-start", url],
-    queryFn: async () =>
-      singleProductImportSchema.parse(
+    queryFn: async () => {
+      const headers = getImportAuthorization();
+      return singleProductImportSchema.parse(
         // An accepted POST must not be cancelled/retried by a route remount.
-        await httpPost<unknown>(endpoint, { url: importUrlSchema.parse(url) }),
-      ),
+        await httpPost<unknown>(endpoint, { url: importUrlSchema.parse(url) }, {
+          headers,
+        }),
+      );
+    },
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
     retry: false,
@@ -138,7 +144,10 @@ export function singleProductImportStatusOptions(
     queryKey: ["single-product-import-status", jobId],
     queryFn: async ({ signal }) => {
       const response = singleProductImportSchema.parse(
-        await httpGet<unknown>(endpoint, { params: { job_id: jobId }, signal }),
+        await httpGet<unknown>(endpoint, {
+          params: { job_id: jobId }, signal,
+          headers: { Authorization: false }, withCredentials: false,
+        }),
       );
       if (response.job_id !== jobId)
         throw new Error("شناسه پاسخ با درخواست یکسان نیست.");

@@ -36,7 +36,7 @@ function harness(reduced = false) {
       useState: () => [failed, next => {failed = next;}],
       useEffect: callback => {effect = callback;},
     } : name === "@/shared/assets/page-loading.json" ? animationData
-      : name === "lottie-web" ? {loadAnimation: options => {calls.push(["load", options]); return animation;}}
+      : name === "lottie-web/build/player/lottie_light" ? {loadAnimation: options => {calls.push(["load", options]); return animation;}}
       : require(name),
   });
   return {
@@ -93,4 +93,31 @@ test("animation failure keeps the current page message and an accessible CSS fal
   assert.ok(html.includes("Loading cart") && html.includes("Please wait"));
   assert.ok(html.includes("motion-safe:animate-spin"));
   cleanup();
+});
+
+test("production animation uses keyframes without executable expressions", () => {
+  let animated = 0;
+  const visit = node => {
+    if (!node || typeof node !== "object") return;
+    assert.equal(typeof node.x === "string", false);
+    if (node.a === 1 && Array.isArray(node.k)) {
+      animated++;
+      for (let i = 1; i < node.k.length; i++) assert.ok(node.k[i].t > node.k[i - 1].t);
+    }
+    Object.values(node).forEach(visit);
+  };
+  visit(animationData);
+  assert.ok(animated >= 37);
+  const pulse = animationData.layers[6].shapes[0].it[1].o;
+  assert.deepEqual(pulse.k.map(key => key.t), [0, 30, 60, 90, 120]);
+  assert.deepEqual(pulse.k[0].s, pulse.k[2].s);
+  assert.deepEqual(pulse.k[0].i, pulse.k[2].i);
+  assert.deepEqual(pulse.k[0].o, pulse.k[2].o);
+  assert.equal(animationData.fr, 30);
+  assert.equal(animationData.op, 61);
+});
+
+test("the production player has no eval dependency under the server CSP", () => {
+  const player = fs.readFileSync(require.resolve("lottie-web/build/player/lottie_light"), "utf8");
+  assert.doesNotMatch(player, /\beval\s*\(|new\s+Function\s*\(/);
 });

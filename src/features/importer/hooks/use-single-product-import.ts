@@ -1,10 +1,15 @@
 "use client";
 
+import { useAccessToken } from "@/features/auth/hooks/use-access-token";
+import { tokenStorage } from "@/features/auth/utils/token-storage";
+import { getUserFacingError } from "@/shared/utils/user-facing-error";
+import { useImportLogin } from "../components/import-auth-boundary";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   getSingleProductImportError,
+  isImportLoginRequired,
   isSingleProductImportProhibited,
   canRetrySingleProductImport,
   singleProductImportPath,
@@ -15,9 +20,11 @@ import { mapImportProductView } from "../mappers/import-product-view";
 
 export function useSingleProductImport(url?: string, jobId?: number) {
   const router = useRouter();
+  const accessToken = useAccessToken();
+  const requestLogin = useImportLogin();
   const start = useQuery({
     ...singleProductImportStartOptions(url),
-    enabled: !jobId && Boolean(url),
+    enabled: !jobId && Boolean(url) && Boolean(accessToken),
   });
   const acceptedJobId = jobId ?? start.data?.job_id;
   const status = useQuery({
@@ -25,6 +32,13 @@ export function useSingleProductImport(url?: string, jobId?: number) {
     enabled: Boolean(acceptedJobId) && !getSingleProductImportError(start.data),
   });
   const response = status.data;
+
+  useEffect(() => {
+    // Read storage inside the effect: the hydration snapshot starts without a token.
+    const needsLogin = !jobId && !start.data && Boolean(url) &&
+      (!tokenStorage.getAccessToken() || isImportLoginRequired(start.error));
+    if (needsLogin) requestLogin();
+  }, [accessToken, jobId, url, start.data, start.error, requestLogin]);
   const terminalError = getSingleProductImportError(response);
   const requestFailed = acceptedJobId ? status.isError : start.isError;
   const product = mapImportProductView(response);
@@ -38,8 +52,17 @@ export function useSingleProductImport(url?: string, jobId?: number) {
   const canRetry = canRetrySingleProductImport(response);
   const retry = () => {
     if (!canRetry) return;
+    const restartsImport = !acceptedJobId || Boolean(terminalError && url);
+    if (restartsImport && !tokenStorage.getAccessToken()) {
+      requestLogin();
+      return;
+    }
     if (terminalError && url) {
       void start.refetch().then((result) => {
+        if (isImportLoginRequired(result.error)) {
+          requestLogin();
+          return;
+        }
         if (result.data && !result.isError)
           router.replace(singleProductImportPath(url, result.data.job_id));
       });
@@ -56,7 +79,8 @@ export function useSingleProductImport(url?: string, jobId?: number) {
     error:
       terminalError ||
       (requestFailed
-        ? "ارتباط با سرور ناموفق بود. اطلاعات دریافت‌شده حفظ شده است؛ دوباره تلاش کنید."
+        ? getUserFacingError(acceptedJobId ? status.error : start.error,
+          "ارتباط با سرور ناموفق بود. اطلاعات دریافت‌شده حفظ شده است؛ دوباره تلاش کنید.")
         : null),
   };
 }

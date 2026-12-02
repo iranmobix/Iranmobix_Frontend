@@ -102,7 +102,7 @@ function mapProductCards(value: unknown): Product[] {
         source: { name: "alibaba", label: "علی‌بابا", url: officialUrl },
         seller:
           sellerName || badges.length
-            ? { id: null, name: sellerName, badges }
+            ? { id: null, name: sellerName, officialUrl: httpUrl(raw.seller_url) || undefined, badges }
             : null,
         price: {
           amount: importNumber(raw.price_cny),

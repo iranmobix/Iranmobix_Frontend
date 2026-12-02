@@ -1,0 +1,95 @@
+.landing {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+}
+
+.section {
+  --surface-color: var(--neutral-50);
+  --underlay-color: var(--neutral-100);
+
+  position: relative;
+  background: var(--underlay-color);
+}
+
+.section[data-tone="100"] {
+  --surface-color: var(--neutral-100);
+  --underlay-color: var(--neutral-50);
+}
+
+.surface {
+  position: relative;
+  isolation: isolate;
+}
+
+.surface::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--surface-color);
+  pointer-events: none;
+}
+
+.surface > section {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .surface {
+    --entry: var(--landing-entry, 0);
+    --surface-lift: 82px;
+    --surface-radius: 40px;
+    --intro-lift: 12px;
+    --content-lift: 30px;
+
+    transform-origin: center top;
+  }
+
+  /* A settled section no longer needs a transformed containing block. */
+  .section[style*="--landing-entry"] .surface {
+    transform: translateY(calc(var(--entry) * var(--surface-lift)))
+      scaleX(calc(1 - var(--entry) * 0.025));
+  }
+
+  .surface::before {
+    border-start-start-radius: calc(var(--entry) * var(--surface-radius));
+    border-start-end-radius: calc(var(--entry) * var(--surface-radius));
+  }
+
+  .surface::after {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: 0 3% auto;
+    block-size: 4rem;
+    border-radius: 2rem;
+    box-shadow: 0 -12px 30px
+      color-mix(in srgb, var(--primary-800) 22%, transparent);
+    opacity: var(--entry);
+    pointer-events: none;
+  }
+
+  .section[style*="--landing-entry"] [data-landing-motion="intro"] {
+    transform: translateY(calc(var(--entry) * var(--intro-lift)));
+  }
+
+  .section[style*="--landing-entry"]
+    :is([data-landing-motion="body"], [data-landing-grid]) {
+    transform: translateY(calc(var(--entry) * var(--content-lift)));
+  }
+
+  .section:is(:focus-within, :has(:target)) .surface {
+    --entry: 0;
+  }
+
+  @media (max-width: 1023px) {
+    .surface {
+      --surface-lift: 42px;
+      --surface-radius: 24px;
+      --intro-lift: 7px;
+      --content-lift: 16px;
+    }
+  }
+}

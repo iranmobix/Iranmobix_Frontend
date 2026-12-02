@@ -3,6 +3,8 @@ import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
 import trash from "../assets/trash.svg";
 import styles from "./cart-item.module.css";
+import chinaFlag from "@/features/product/assets/china.svg";
+import iranFlag from "@/features/product/assets/iran.svg";
 import alibaba from "@/features/product/assets/alibaba.svg";
 import type { CartShippingOption, ServerCartItem } from "../types/domain/cart.types";
 import type { CartItem as CartItemData } from "../types/domain/cart-preview.types";
@@ -30,7 +32,7 @@ type CartItemProps = {
 
 const priceText = (value: string | number | null) =>
   value == null || value === ""
-    ? "از بک نمی‌آید"
+    ? "در دسترس نیست"
     : formatCartMoney(value, "").trim();
 
 export default function CartItem({
@@ -105,8 +107,18 @@ export default function CartItem({
             />
           ) : (
             <span className="text-mobile-caption flex h-full items-center justify-center text-neutral-700">
-              از بک نمی‌آید
+              در دسترس نیست
             </span>
+          )}
+          {product.slug && (
+            <Link
+              data-cart-slot="image-link"
+              href={getProductDetailsHref(product.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={"مشاهده جزئیات " + accessibleTitle}
+              className="absolute inset-0 focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:outline-none focus-visible:ring-inset"
+            />
           )}
           {product.source.name === "alibaba" && sourceUrl && (
             <a
@@ -114,7 +126,7 @@ export default function CartItem({
               target="_blank"
               rel="noopener noreferrer"
               aria-label="مشاهده در علی‌بابا"
-              className="absolute top-1 left-1 flex size-7 items-center justify-center rounded-lg border border-white/60 bg-white/45 backdrop-blur-sm lg:size-8"
+              className="absolute top-1 left-1 z-10 flex size-7 items-center justify-center rounded-lg border border-white/60 bg-white/45 backdrop-blur-sm lg:size-8"
             >
               <Image
                 src={alibaba}
@@ -131,13 +143,15 @@ export default function CartItem({
             <Link
               data-cart-slot="title"
               href={getProductDetailsHref(product.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-mobile-label-m lg:text-desktop-label-l lg:text-neutral-1000 hover:text-primary-500 text-right leading-relaxed text-neutral-900"
             >
               {title}
             </Link>
           ) : (
             <p data-cart-slot="title" className="text-mobile-label-m lg:text-desktop-label-l lg:text-neutral-1000 text-right leading-relaxed text-neutral-900">
-              {title || "از بک نمی‌آید"}
+              {title || "در دسترس نیست"}
             </p>
           )}
           <p data-cart-slot="seller" className="text-desktop-caption lg:text-desktop-body-s flex min-w-0 items-center gap-1 text-neutral-900 [&>span]:shrink-0">
@@ -146,7 +160,7 @@ export default function CartItem({
               title={sellerName || undefined}
               className="text-desktop-caption lg:text-desktop-body-s text-primary-500 min-w-0 truncate"
             >
-              {sellerName || "از بک نمی‌آید"}
+              {sellerName || "در دسترس نیست"}
             </bdi>
             {sellerVerified && (
               <BadgeCheck
@@ -213,8 +227,8 @@ export default function CartItem({
                 </del>
               </div>
             )}
-            <div className="flex flex-wrap items-baseline gap-1 lg:justify-end">
-              <dt>قیمت در چین:</dt>
+            <div className="flex flex-wrap items-center gap-1 lg:justify-end">
+              <dt className="inline-flex items-center gap-1.5"><Image src={chinaFlag} alt="" width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />قیمت در چین:</dt>
               <dd className="text-mobile-caption lg:text-desktop-label-l inline-flex flex-wrap items-baseline gap-1 text-neutral-800">
                 {chinaToman !== null && (
                   <span>{priceText(chinaToman)} تومان</span>
@@ -222,19 +236,21 @@ export default function CartItem({
                 {chinaToman !== null && chinaCny !== null && <span>≈</span>}
                 <bdi dir="ltr">
                   {chinaCny === null
-                    ? "از بک نمی‌آید"
+                    ? "در دسترس نیست"
                     : "¥" + priceText(chinaCny)}
                 </bdi>
               </dd>
             </div>
           </div>
-          <div data-cart-slot="delivery" className="flex flex-wrap items-baseline gap-1 lg:justify-end">
-            <dt>قیمت تحویل در ایران:</dt>
+          {deliveryToman !== null && serverItem?.shippingMethod !== "air_express" && (
+          <div data-cart-slot="delivery" className="flex flex-wrap items-center gap-1 lg:justify-end">
+            <dt className="inline-flex items-center gap-1.5"><Image src={iranFlag} alt="" width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />قیمت تحویل در ایران:</dt>
             <dd className="text-mobile-label-m lg:text-desktop-h6 text-neutral-900">
               {priceText(deliveryToman)}
               {deliveryToman !== null && " تومان"}
             </dd>
           </div>
+          )}
         </dl>
         <div data-cart-slot="controls" className="self-end max-lg:[&_input]:text-mobile-label-m max-lg:[&_input]:text-neutral-900">
           <div

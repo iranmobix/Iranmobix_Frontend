@@ -38,7 +38,7 @@ export function useOfflineReceipt() {
         if (prepared.current?.fingerprint !== fingerprint) {
           const response = await submitCheckout(checkout);
           if (response.payment_type !== "offline" || !response.order)
-            throw new Error("شناسه سفارش برای ارسال رسید از بک دریافت نشد.");
+            throw new Error("امکان ارسال رسید این سفارش وجود ندارد. لطفاً وضعیت سفارش را دوباره بررسی کنید.");
           prepared.current = { fingerprint, orderId: response.order.id };
         }
         return await uploadOfflineReceipt(prepared.current.orderId, receipt);

@@ -67,6 +67,7 @@ export const mapProductListItem = (input: unknown): Product => {
       ? {
           id: product.seller.id,
           name: product.seller.name,
+          officialUrl: product.seller.seller_url?.trim() || undefined,
           badges: product.seller.badges,
         }
       : null,

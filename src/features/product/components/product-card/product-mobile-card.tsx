@@ -1,3 +1,4 @@
+import SellerName from "../seller-name";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Package } from "lucide-react";
@@ -126,7 +127,7 @@ export default function ProductMobileCard({
         {product.seller?.name && (
           <p dir="ltr" className="text-mobile-caption flex min-w-0 items-center gap-1 leading-5 text-neutral-800">
             <Image src={factory} alt="" width={12} height={12} className="shrink-0" />
-            <bdi title={product.seller.name} className="min-w-0 truncate">{product.seller.name}</bdi>
+            <SellerName name={product.seller.name} url={product.seller.officialUrl} className="truncate" />
             {product.seller.badges?.includes("verified") && <Image src={verified} alt="فروشنده تأییدشده" width={16} height={16} className="size-4 shrink-0" />}
           </p>
         )}

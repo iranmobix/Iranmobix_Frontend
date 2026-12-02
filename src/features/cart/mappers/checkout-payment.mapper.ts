@@ -80,7 +80,7 @@ export function mapCheckoutPayment(
       status: dto.payment_window?.status ?? null,
       message:
         dto.payment_window?.message ??
-        "وضعیت تأیید کارشناس و مجوز پرداخت در پاسخ جدید بک موجود نیست.",
+        "وضعیت تأیید سفارش هنوز مشخص نیست. لطفاً کمی بعد دوباره بررسی کنید.",
       canContinue:
         dto.payment_window?.status === "approved" &&
         dto.payment_window.can_continue_payment,
@@ -130,7 +130,7 @@ export function mapCheckoutPayment(
       rows,
       pricingIssue: p.currency
         ? null
-        : "واحد مبلغ‌های قیمت‌گذاری در پاسخ بک مشخص نشده است.",
+        : "جزئیات مبلغ سفارش هنوز آماده نیست. لطفاً کمی بعد دوباره بررسی کنید.",
       proforma: {
         available:
           dto.proforma_invoice.pdf_url !== null &&
@@ -198,9 +198,9 @@ export function mapCheckoutPayment(
         a.display_title ||
         a.address_title ||
         a.title ||
-        "عنوان آدرس از بک دریافت نشده",
+        "آدرس تحویل",
       description:
-        a.display_address || a.address || "متن آدرس از بک دریافت نشده",
+        a.display_address || a.address || "جزئیات آدرس در دسترس نیست",
     })),
     selectedAddressId:
       dto.selected_address_id === null ? null : String(dto.selected_address_id),
@@ -244,7 +244,7 @@ export function mapCheckoutPayment(
     rows: fields.map(([key, label]) => ({ key, label, amount: p[key] })),
     pricingIssue:
       expected !== units(p.final_amount)
-        ? "جمع ردیف‌های هزینه و تخفیف با مبلغ نهایی بک یکسان نیست؛ مبلغ نهایی نمایش‌داده‌شده از بک دریافت شده است."
+        ? "مبلغ نهایی سفارش به‌روزرسانی شده است. پیش از پرداخت، جزئیات را بررسی کنید."
         : null,
     proforma: {
       available: dto.proforma_invoice.available,

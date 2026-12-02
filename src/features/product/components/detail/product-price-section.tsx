@@ -1,3 +1,4 @@
+import { useDetailDisplayPrice } from "../../hooks/use-detail-display-price";
 import PriceSkeleton from "./price-skeleton";
 
 type PriceTier = {
@@ -45,18 +46,20 @@ function PricePair({
   isTomanPricingLoading?: boolean;
   singleLineOnMobile?: boolean;
 }) {
+  const convert = useDetailDisplayPrice();
+  const display = convert(amount, currency, toman);
   return (
     <span
       className={`inline-flex flex-wrap items-baseline gap-1 ${singleLineOnMobile ? "max-lg:flex-nowrap max-lg:whitespace-nowrap" : ""}`}
     >
-      {toman == null && isTomanPricingLoading ? (
+      {display.toman == null && isTomanPricingLoading ? (
         <PriceSkeleton />
       ) : (
-        <span>{toman != null ? formatAmount(toman) : "—"} تومان</span>
+        <span>{display.toman != null ? formatAmount(display.toman) : "—"} تومان</span>
       )}
       <span>≈</span>
       <bdi dir="ltr">
-        {amount !== null ? formatCurrency(amount, currency) : "—"}
+        {display.amount !== null ? formatCurrency(display.amount, display.currency) : "—"}
       </bdi>
     </span>
   );
@@ -89,7 +92,7 @@ export default function ProductPriceSection({
         ) : pendingUnitPrice ? (
           <PriceSkeleton />
         ) : (
-          <span className="text-neutral-500">از بک دریافت نشده است</span>
+          <span className="text-neutral-500">فعلاً در دسترس نیست</span>
         )}
         {discountPercentage != null &&
           discountPercentage > 0 &&
@@ -135,7 +138,7 @@ export default function ProductPriceSection({
                 </div>
               )}
               <span className="text-mobile-caption text-secondary-600 lg:text-desktop-caption mt-auto self-end">
-                {tier.label || "تعداد از بک دریافت نشده"}
+                {tier.label || "تعداد مشخص نشده"}
               </span>
             </div>
           ))}

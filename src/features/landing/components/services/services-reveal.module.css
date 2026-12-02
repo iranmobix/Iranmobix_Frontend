@@ -3,7 +3,7 @@
   scroll-margin-top: 160px;
   display: flex;
   justify-content: center;
-  background: var(--neutral-50);
+  background: var(--neutral-100);
 }
 
 @media (prefers-reduced-motion: no-preference) {

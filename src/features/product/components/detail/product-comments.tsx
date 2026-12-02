@@ -4,23 +4,29 @@ import { useState } from "react";
 import Image from "next/image";
 import { Dialog, Tabs } from "radix-ui";
 import { ChevronDown } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useAccessToken } from "@/features/auth/hooks/use-access-token";
 import { tokenStorage } from "@/features/auth/utils/token-storage";
 import type { ProductDetail } from "../../types/domain/product-detail.types";
 import { productCommentsMock } from "../../mock/product-comments.mock";
 import type { ProductCommentPreview } from "../../types/domain/product-detail-comments.types";
+import { useSubmitProductComment } from "../../hooks/use-submit-product-comment";
+import { getProductCommentErrorStatus, getProductCommentSubmitError } from "../../services/product-comments";
+import { useProductComments } from "../../hooks/use-product-comments";
+import { getUserFacingError } from "@/shared/utils/user-facing-error";
+import LoginModal from "@/features/auth/components/login-modal";
+import ProductCommentResultDialog from "./product-comment-result-dialog";
 import ProductCommentDialog from "./product-comment-dialog";
 
 type ProductCommentsProps = {
-  product: Pick<ProductDetail, "title">;
+  product: Pick<ProductDetail, "title"> & { slug?: string };
   sourceComments?: readonly ProductCommentPreview[];
   sourceCommentsPending?: boolean;
 };
-type CommentTab = keyof typeof productCommentsMock;
+type CommentTab = "iranmobix" | "source";
 const INITIAL_VISIBLE = 6;
 
 function CommentCard({ comment }: { comment: ProductCommentPreview }) {
+  const replies = comment.replies ?? (comment.reply ? [comment.reply] : []);
   return (
     <article className="border-b border-neutral-300 py-4 last:border-b-0 lg:py-5">
       <div className="flex items-center justify-between gap-3 text-[10px] leading-5 lg:text-xs">
@@ -28,15 +34,15 @@ function CommentCard({ comment }: { comment: ProductCommentPreview }) {
         <time dateTime={comment.dateTime} className="shrink-0 text-neutral-700">{comment.date}</time>
       </div>
       <p className="mt-2 whitespace-pre-line text-right text-[11px] leading-6 text-neutral-800 lg:text-sm lg:leading-7">{comment.text}</p>
-      {comment.reply && (
-        <div className="mt-3 rounded-md bg-secondary-50 px-3 py-3 lg:px-4">
+      {replies.map((reply, index) => (
+        <div key={index} className="mt-3 rounded-md bg-secondary-50 px-3 py-3 lg:px-4">
           <div className="flex items-center gap-2 text-[10px] text-neutral-900 lg:text-xs">
-            <Image src={comment.reply.avatar} alt="" width={24} height={24} className="size-6 rounded-full object-cover" />
-            <span>{comment.reply.author}</span>
+            {reply.avatar && <Image src={reply.avatar} alt="" width={24} height={24} className="size-6 rounded-full object-cover" />}
+            <span>{reply.author}</span>
           </div>
-          <p className="mt-2 text-[11px] leading-6 text-neutral-700 lg:text-sm">{comment.reply.text}</p>
+          <p className="mt-2 text-[11px] leading-6 text-neutral-700 lg:text-sm">{reply.text}</p>
         </div>
-      )}
+      ))}
     </article>
   );
 }
@@ -67,23 +73,28 @@ function SourceCommentCard({ comment }: { comment: ProductCommentPreview }) {
 }
 
 const ProductComments = ({ product, sourceComments, sourceCommentsPending = false }: ProductCommentsProps) => {
-  const router = useRouter();
   const accessToken = useAccessToken();
   const [activeTab, setActiveTab] = useState<CommentTab>(sourceComments ? "source" : "iranmobix");
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [formOpen, setFormOpen] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [localComments, setLocalComments] = useState<ProductCommentPreview[]>([]);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [feedback, setFeedback] = useState<{ kind: "success" | "profile"; message: string } | null>(null);
+  const iranmobix = useProductComments(product.slug);
+  const submission = useSubmitProductComment();
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const comments = activeTab === "iranmobix"
-    ? [...localComments, ...(sourceComments ? [] : productCommentsMock.iranmobix)]
+    ? iranmobix.data ?? []
     : sourceComments ?? productCommentsMock.source;
   const expanded = visibleCount > INITIAL_VISIBLE;
 
+  const goToLogin = () => {
+    setFormOpen(false);
+    setLoginOpen(true);
+  };
   const requireLogin = () => {
     if (tokenStorage.getAccessToken()) return true;
-    setFormOpen(false);
-    const returnTo = window.location.pathname + window.location.search + "#product-comments";
-    router.push(`/login?returnTo=${encodeURIComponent(returnTo)}`);
+    goToLogin();
     return false;
   };
 
@@ -92,29 +103,44 @@ const ProductComments = ({ product, sourceComments, sourceCommentsPending = fals
     setFormOpen(open);
     if (open) {
       setActiveTab("iranmobix");
-      setNotice("");
+      setFeedback(null);
+      setSubmitError(null);
     }
   };
 
-  const submitComment = (body: string) => {
-    if (!requireLogin() || body.trim().length < 10 || body.trim().length > 2000) return;
-    const now = new Date();
-    const comment: ProductCommentPreview = {
-      id: `local-${crypto.randomUUID()}`,
-      author: "شما",
-      text: body,
-      date: new Intl.DateTimeFormat("fa-IR", {day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Tehran"}).format(now),
-      dateTime: now.toISOString(),
-    };
-    setLocalComments((current) => [comment, ...current]);
-    setActiveTab("iranmobix");
-    setVisibleCount(INITIAL_VISIBLE);
-    setFormOpen(false);
-    setNotice("دیدگاه آزمایشی به این صفحه اضافه شد؛ هنوز در سایت ثبت نشده است.");
+  const submitComment = async (body: string) => {
+    if (!requireLogin() || submission.isPending) return;
+    setSubmitError(null);
+    if (!product.slug) {
+      setSubmitError("اطلاعات محصول هنوز آماده نیست. لطفاً کمی صبر کنید.");
+      return;
+    }
+    try {
+      const result = await submission.submit({ slug: product.slug, text: body });
+      if (!result) return;
+      setFormOpen(false);
+      setActiveTab("iranmobix");
+      setVisibleCount(INITIAL_VISIBLE);
+      setDraft("");
+      setFeedback({ kind: "success", message: result.message });
+    } catch (error) {
+      if (getProductCommentErrorStatus(error) === 401) {
+        goToLogin();
+        return;
+      }
+      const message = getProductCommentSubmitError(error);
+      if (getProductCommentErrorStatus(error) === 403) {
+        setFormOpen(false);
+        setFeedback({ kind: "profile", message });
+        return;
+      }
+      setSubmitError(message);
+    }
   };
 
   return (
-    <Dialog.Root open={Boolean(accessToken) && formOpen} onOpenChange={changeFormOpen}>
+    <>
+    <Dialog.Root open={Boolean(accessToken) && formOpen && !loginOpen && !feedback} onOpenChange={changeFormOpen}>
     <section id="product-comments" dir="rtl" aria-label={`دیدگاه‌های ${product.title}`} className="w-full min-w-0 scroll-mt-48 rounded-lg bg-white px-2 py-4 lg:px-4 lg:py-6">
       <Tabs.Root value={activeTab} onValueChange={(value) => {setActiveTab(value as CommentTab); setVisibleCount(INITIAL_VISIBLE);}} dir="rtl">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-b border-neutral-300 lg:mb-6">
@@ -131,7 +157,6 @@ const ProductComments = ({ product, sourceComments, sourceCommentsPending = fals
           </Dialog.Trigger>
         </div>
 
-        {notice && <p role="status" className="mt-3 text-xs text-neutral-700">{notice}</p>}
 
         {(["iranmobix", "source"] as const).map((tab) => (
           <Tabs.Content key={tab} value={tab} className="outline-none focus-visible:ring-2 focus-visible:ring-primary-200">
@@ -144,7 +169,13 @@ const ProductComments = ({ product, sourceComments, sourceCommentsPending = fals
             ))}
             {activeTab === tab && comments.length === 0 && (
               <p role="status" className="py-4 text-xs text-neutral-700">
-                {tab === "source" && sourceCommentsPending ? "در حال دریافت دیدگاه‌ها…" : "دیدگاهی برای نمایش وجود ندارد."}
+                {tab === "iranmobix"
+                  ? !product.slug || iranmobix.isPending
+                    ? "در حال دریافت دیدگاه‌ها…"
+                    : iranmobix.isError
+                      ? getUserFacingError(iranmobix.error, "دریافت دیدگاه‌ها در حال حاضر ممکن نیست. لطفاً کمی بعد دوباره تلاش کنید.")
+                      : "هنوز دیدگاهی برای این محصول ثبت نشده است."
+                  : sourceCommentsPending ? "در حال دریافت دیدگاه‌ها…" : "دیدگاهی برای نمایش وجود ندارد."}
               </p>
             )}
             {(comments.length > visibleCount || expanded) && (
@@ -157,9 +188,30 @@ const ProductComments = ({ product, sourceComments, sourceCommentsPending = fals
           </Tabs.Content>
         ))}
       </Tabs.Root>
-      {formOpen && accessToken && <ProductCommentDialog onSubmit={submitComment} />}
+      {formOpen && accessToken && !loginOpen && !feedback && <ProductCommentDialog text={draft} onTextChange={setDraft} onSubmit={submitComment} isSubmitting={submission.isPending} error={submitError} />}
     </section>
     </Dialog.Root>
+    {loginOpen && <LoginModal
+      description="برای ثبت دیدگاه، وارد حساب کاربری شوید؛ متن دیدگاه شما حفظ می‌شود."
+      completionMessage="ورود انجام شد؛ در حال آماده‌سازی فرم دیدگاه…"
+      onAuthenticated={() => {
+        setLoginOpen(false);
+        setSubmitError(null);
+        setActiveTab("iranmobix");
+        setFormOpen(true);
+      }}
+      onCancel={() => setLoginOpen(false)}
+    />}
+    {feedback && <ProductCommentResultDialog
+      kind={feedback.kind}
+      message={feedback.message}
+      onClose={() => {
+        const returnToDraft = feedback.kind === "profile";
+        setFeedback(null);
+        if (returnToDraft) setFormOpen(true);
+      }}
+    />}
+    </>
   );
 };
 

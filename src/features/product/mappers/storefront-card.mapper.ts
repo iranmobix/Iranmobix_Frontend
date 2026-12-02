@@ -75,7 +75,7 @@ export function mapStorefrontCard(input: unknown): Product {
       finalPriceIranToman: parseOptionalProductAmount(card.final_price_iran, "final_price_iran"),
       hasDiscount: false, originalAmount: null, discountAmount: null, discountPercentage: null,
     },
-    seller: card.seller_name || badges.length ? { id: null, name: card.seller_name, badges } : null,
+    seller: card.seller_name || badges.length ? { id: null, name: card.seller_name, officialUrl: card.seller_url || undefined, badges } : null,
     colors: [], brand: null, guarantee: null,
     inIranMobixInventory: false, officialUrl: card.source_url, marketable: true,
   };

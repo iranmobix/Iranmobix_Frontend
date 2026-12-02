@@ -16,6 +16,7 @@ type Props = {
   isMock?: boolean;
   shippingMethod?: AddToCartShippingMethod;
   children?: ReactNode;
+  secondaryAction?: ReactNode;
   compact?: boolean;
   mobileStack?: boolean;
   renderLayout?: (slots: {
@@ -33,6 +34,7 @@ export default function ProductPurchaseForm({
   isMock = false,
   shippingMethod = "ground",
   children,
+  secondaryAction,
   compact = false,
   mobileStack = false,
   renderLayout,
@@ -83,6 +85,22 @@ export default function ProductPurchaseForm({
     ...(color ? { color: String(color.id) } : {}),
     ...(guarantee ? { guarantee: String(guarantee.id) } : {}),
   };
+
+  const submitButton = (
+      <AddToCartButton
+        key={JSON.stringify([product.slug, payload])}
+        slug={product.slug}
+        payload={payload}
+        disabled={
+          isMock ||
+          unavailable ||
+          missingGuarantee ||
+          missingSku ||
+          quantityEditing
+        }
+        className={secondaryAction ? "min-w-0 flex-1 shrink-0" : "mt-5 shrink-0"}
+      />
+  );
 
   if (renderLayout) {
     return (
@@ -227,19 +245,9 @@ export default function ProductPurchaseForm({
           اطلاعات لازم برای افزودن این محصول کامل نیست.
         </p>
       )}
-      <AddToCartButton
-        key={JSON.stringify([product.slug, payload])}
-        slug={product.slug}
-        payload={payload}
-        disabled={
-          isMock ||
-          unavailable ||
-          missingGuarantee ||
-          missingSku ||
-          quantityEditing
-        }
-        className="mt-5 shrink-0"
-      />
+      {secondaryAction ? (
+        <div className="mt-5 flex min-w-0 items-center gap-2">{submitButton}{secondaryAction}</div>
+      ) : submitButton}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import SellerName from "../seller-name";
 import ProductCardContent from "./product-card-content";
 import ProductMobileCard, {
   type ProductMobileCurrency,
@@ -94,25 +95,28 @@ const ProductCard = ({
         />
 
         {/* Content */}
-        <Link
-          href={onDetailsClick && !detailsHref ? "#" : href}
-          prefetch={detailsDisabled ? false : undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={
-            onDetailsClick
-              ? (event) => {
-                  if (!detailsHref || detailsDisabled) {
-                    event.preventDefault();
-                    if (!detailsDisabled) onDetailsClick();
+        <div className="relative flex flex-1 flex-col pt-2 lg:pt-4">
+          <Link
+            href={onDetailsClick && !detailsHref ? "#" : href}
+            prefetch={detailsDisabled ? false : undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={
+              onDetailsClick
+                ? (event) => {
+                    if (!detailsHref || detailsDisabled) {
+                      event.preventDefault();
+                      if (!detailsDisabled) onDetailsClick();
+                    }
                   }
-                }
-              : undefined
-          }
-          aria-busy={detailsPending || undefined}
-          aria-disabled={detailsDisabled || undefined}
-          className="flex flex-1 flex-col pt-2 lg:pt-4"
-        >
+                : undefined
+            }
+            aria-busy={detailsPending || undefined}
+            aria-disabled={detailsDisabled || undefined}
+            className="absolute inset-0"
+          >
+            <span className="sr-only">{product.title}</span>
+          </Link>
           <div className="hidden min-w-0 flex-1 flex-col lg:flex">
             <ProductCardContent
               product={product}
@@ -229,15 +233,7 @@ const ProductCard = ({
                   </span>
                 </div>
 
-                <span
-                  className={
-                    compactMobile
-                      ? "min-w-0 flex-1 truncate text-left text-[9px] text-gray-500 lg:text-sm"
-                      : "min-w-0 flex-1 truncate text-left text-sm text-gray-500"
-                  }
-                >
-                  {seller.name || "—"}
-                </span>
+                <SellerName name={seller.name || "—"} url={seller.officialUrl} className={compactMobile ? "flex-1 truncate text-left text-[9px] lg:text-sm" : "flex-1 truncate text-left text-sm"} />
 
                 <Image
                   src={factory}
@@ -282,7 +278,7 @@ const ProductCard = ({
               />
             </div>
           </div>
-        </Link>
+        </div>
         <ProductCardDataIssues issues={dataIssues} />
       </article>
     </>

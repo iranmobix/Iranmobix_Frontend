@@ -26,6 +26,7 @@ const brand = z.object({
   logo: z.string().nullable(),
 });
 const seller = z.object({
+  seller_url: z.string().nullable().optional(),
   id: id.nullable(),
   name: z.string(),
   badges: z.array(badge).nullable(),

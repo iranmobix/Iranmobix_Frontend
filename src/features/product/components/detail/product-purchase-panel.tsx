@@ -1,18 +1,15 @@
 "use client";
 
+import { useDetailDisplayPrice } from "../../hooks/use-detail-display-price";
+import ProductExpressShippingNotice from "./product-express-shipping-notice";
 import Image from "next/image";
 import chinaFlag from "../../assets/china.svg";
 import iranFlag from "../../assets/iran.svg";
 import { getCommercialAirCost } from "../../utils/product-commercial-air-cost";
 
-import {
-  buildProductInquiryMessage,
-  buildExpertChatLink,
-  type ProductInquiryContext,
-} from "../../utils/product-expert-chat";
+import type { ProductInquiryContext } from "../../utils/product-expert-chat";
 
 import { useId, useState, type ReactNode } from "react";
-import { RiPhoneFill, RiWhatsappFill, RiTelegramFill } from "@remixicon/react";
 import PriceSpinner from "./price-spinner";
 import PriceSkeleton from "./price-skeleton";
 import type { ProductShippingCost } from "../../services/product-shipping-cost";
@@ -43,18 +40,25 @@ export function ShippingAmount({
   amount,
   placeholder,
   yuan,
+  unavailableMessage,
 }: {
   amount?: number | null;
   placeholder: ReactNode;
   yuan?: number | null;
+  unavailableMessage?: string | null;
 }) {
+  const convert = useDetailDisplayPrice();
+  const display = convert(yuan ?? null, "CNY", amount);
+  const displayAmount = yuan === undefined ? amount : display.toman;
   if (placeholder && amount == null && yuan == null) return placeholder;
+  if (amount == null && yuan === undefined && unavailableMessage?.trim())
+    return <span className="text-mobile-caption lg:text-desktop-body-s font-normal leading-6">{unavailableMessage.trim()}</span>;
   return (
     <>
       {placeholder && amount == null ? (
         placeholder
       ) : (
-        <>{formatMoney(amount)} تومان</>
+        <>{formatMoney(displayAmount)} تومان</>
       )}
       {yuan !== undefined ? (
         <>
@@ -64,8 +68,8 @@ export function ShippingAmount({
             placeholder
           ) : (
             <bdi dir="ltr">
-              {yuan != null
-                ? `¥${yuan.toLocaleString("en-US", { maximumFractionDigits: 3 })}`
+              {display.amount != null
+                ? new Intl.NumberFormat("en-US", { style: "currency", currency: display.currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 3 }).format(display.amount)
                 : "—"}
             </bdi>
           )}
@@ -84,7 +88,6 @@ export default function ProductPurchasePanel({
   submit,
   notice,
   shipping,
-  inquiry,
   isLoading = false,
   isRecalculatingQuantity = false,
   error,
@@ -127,30 +130,7 @@ export default function ProductPurchasePanel({
   };
   const methodGroupId = useId();
   const cost = currentMethod === "sea" ? shipping?.sea : shipping?.land;
-  const expert = shipping?.air?.express
-    ? shipping.air.express.assigned_sales_expert
-    : shipping?.air?.assigned_sales_expert;
   const { chinaToman, chinaYuan, total: commercialTotal } = getCommercialAirCost(shipping);
-  const phone = expert?.mobile?.replace(/[\s()-]/g, "");
-  const message = buildProductInquiryMessage(inquiry);
-  const callablePhone = phone && /^\+?\d{7,15}$/.test(phone) ? phone : null;
-  const contacts = [
-    {
-      label: "تماس تلفنی",
-      href: callablePhone ? `tel:${callablePhone}` : null,
-      icon: RiPhoneFill,
-    },
-    {
-      label: "واتساپ",
-      href: buildExpertChatLink("whatsapp", expert?.whatsapp_url, message),
-      icon: RiWhatsappFill,
-    },
-    {
-      label: "تلگرام",
-      href: buildExpertChatLink("telegram", expert?.telegram_url, message),
-      icon: RiTelegramFill,
-    },
-  ];
   const isAir = currentMethod === "express";
   const PricePlaceholder = isRecalculatingQuantity
     ? PriceSpinner
@@ -213,9 +193,9 @@ export default function ProductPurchasePanel({
               aria-busy={isLoading}
               className="lg:text-desktop-body-s flex flex-col gap-4 py-3 text-right text-[11px] leading-6 text-neutral-600 lg:text-neutral-800"
             >
-              <div className="flex flex-wrap items-baseline gap-1">
-                <dt>قیمت در چین:</dt>
-                <dd className="lg:text-desktop-label-m text-neutral-900 lg:text-neutral-800">
+              <div className="flex flex-wrap items-center gap-1">
+                <dt className={`inline-flex items-center gap-1.5 ${compactSummary ? "lg:text-desktop-body-s lg:text-neutral-900" : ""}`}><Image src={chinaFlag} alt="" width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />قیمت در چین:</dt>
+                <dd className={`lg:text-desktop-label-m text-neutral-900 ${compactSummary ? "lg:text-neutral-900" : "lg:text-neutral-800"}`}>
                   <ShippingAmount
                     amount={cost?.china_total_toman}
                     yuan={cost?.china_total_yuan ?? null}
@@ -223,7 +203,7 @@ export default function ProductPurchasePanel({
                   />
                 </dd>
               </div>
-              {!compactSummary &&
+              {!compactSummary && !shipping?.message?.trim() &&
                 [
                   ["حمل و نقل", cost?.international_shipping_toman],
                   ["بیمه", cost?.insurance_toman],
@@ -232,24 +212,27 @@ export default function ProductPurchasePanel({
                 ].map(([label, value]) => (
                   <div
                     key={String(label)}
-                    className="flex flex-wrap items-baseline gap-1"
+                    className="flex flex-wrap items-center gap-1"
                   >
                     <dt>{label}:</dt>
-                    <dd className="lg:text-desktop-label-m text-neutral-900 lg:text-neutral-800">
+                    <dd className={`lg:text-desktop-label-m text-neutral-900 ${compactSummary ? "lg:text-neutral-900" : "lg:text-neutral-800"}`}>
                       <ShippingAmount
                         amount={typeof value === "number" ? value : null}
+                        unavailableMessage={label === "حمل و نقل" ? shipping?.message : undefined}
                         placeholder={pricePlaceholder}
                       />
                     </dd>
                   </div>
                 ))}
-              <div className="flex flex-wrap items-baseline gap-1 pt-4">
-                <dt className="lg:text-desktop-body-m lg:text-neutral-900">
+              <div className="flex flex-wrap items-center gap-1 pt-4">
+                <dt className={`inline-flex items-center gap-1.5 ${compactSummary ? "lg:text-desktop-body-s lg:text-neutral-800" : "lg:text-desktop-body-m lg:text-neutral-900"}`}>
+                  <Image src={iranFlag} alt="" width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />
                   قیمت تحویل در ایران:
                 </dt>
-                <dd className="lg:text-desktop-label-l text-sm font-medium text-neutral-900">
+                <dd className={`lg:text-desktop-label-l text-sm font-medium ${compactSummary ? "text-neutral-1000" : "text-neutral-900"}`}>
                   <ShippingAmount
                     amount={cost?.total_toman}
+                    unavailableMessage={shipping?.message}
                     placeholder={pricePlaceholder}
                   />
                 </dd>
@@ -292,9 +275,9 @@ export default function ProductPurchasePanel({
                   aria-busy={isLoading}
                   className="lg:text-desktop-body-s flex flex-col gap-4 py-2 lg:py-0 text-[11px] leading-6 text-neutral-600 lg:text-neutral-800"
                 >
-                  <div className="flex flex-wrap items-baseline gap-1">
-                    <dt className="inline-flex items-center gap-1.5"><Image src={chinaFlag} alt="" width={20} height={20} className="hidden size-5 shrink-0 lg:block" aria-hidden="true" />قیمت در چین:</dt>
-                    <dd className="lg:text-desktop-label-m text-neutral-900 lg:text-neutral-800">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <dt className={`inline-flex items-center gap-1.5 ${compactSummary ? "lg:text-desktop-body-s lg:text-neutral-900" : ""}`}><Image src={chinaFlag} alt="" width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />قیمت در چین:</dt>
+                    <dd className={`lg:text-desktop-label-m text-neutral-900 ${compactSummary ? "lg:text-neutral-900" : "lg:text-neutral-800"}`}>
                       <ShippingAmount
                         amount={chinaToman}
                         yuan={chinaYuan ?? null}
@@ -302,14 +285,15 @@ export default function ProductPurchasePanel({
                       />
                     </dd>
                   </div>
-                  <div className="flex flex-wrap items-baseline gap-1 pt-4 lg:pt-0">
-                    <dt className="lg:text-desktop-body-m lg:text-neutral-900 inline-flex items-center gap-1.5">
-                      <Image src={iranFlag} alt="" width={20} height={20} className="hidden size-5 shrink-0 lg:block" aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-1 pt-4 lg:pt-0">
+                    <dt className={`inline-flex items-center gap-1.5 ${compactSummary ? "lg:text-desktop-body-s lg:text-neutral-800" : "lg:text-desktop-body-m lg:text-neutral-900"}`}>
+                      <Image src={iranFlag} alt="" width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />
                       قیمت تحویل در ایران:
                     </dt>
-                    <dd className="lg:text-desktop-label-l font-medium text-neutral-900">
+                    <dd className={`lg:text-desktop-label-l font-medium ${compactSummary ? "text-neutral-1000" : "text-neutral-900"}`}>
                       <ShippingAmount
                         amount={commercialTotal}
+                        unavailableMessage={shipping?.message}
                         placeholder={pricePlaceholder}
                       />
                     </dd>
@@ -340,62 +324,10 @@ export default function ProductPurchasePanel({
                   role="region"
                   aria-labelledby={`${methodGroupId}-express-label`}
                 >
-                  <p className="mt-2 text-right text-[10px] leading-5 text-neutral-600">
-                    جهت استعلام هزینه‌های ارسال و خدمات با کارشناسان ما تماس
-                    بگیرید.
-                  </p>
-                  <div
-                    dir="ltr"
-                    className="mt-2 flex items-center justify-end gap-3"
-                  >
-                    {contacts.map(({ label, href, icon: Icon }) => {
-                      const className =
-                        "text-primary-700 border-primary-700 hover:bg-primary-50 focus-visible:outline-primary-500 flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-4";
-                      const name = `${label} با ${expert?.name || "کارشناس"}`;
-                      return href ? (
-                        <a
-                          key={label}
-                          href={href}
-                          target={
-                            href.startsWith("tel:") ? undefined : "_blank"
-                          }
-                          rel={
-                            href.startsWith("tel:")
-                              ? undefined
-                              : "noopener noreferrer"
-                          }
-                          aria-label={name}
-                          title={
-                            label === "تماس تلفنی"
-                              ? `${name}؛ ${expert?.mobile}`
-                              : name
-                          }
-                          className={className}
-                        >
-                          <Icon size={15} aria-hidden="true" />
-                        </a>
-                      ) : (
-                        <span
-                          key={label}
-                          aria-disabled="true"
-                          role="link"
-                          aria-label={`${label} از بک دریافت نشده است`}
-                          title={`${label} از بک دریافت نشده است`}
-                          className={`${className} opacity-35`}
-                        >
-                          <Icon size={15} aria-hidden="true" />
-                        </span>
-                      );
-                    })}
-                  </div>
+                  <div className="mt-2"><ProductExpressShippingNotice /></div>
+                  <div className="mt-3 lg:[&_input]:text-right lg:[&_input]:text-desktop-label-m lg:[&_input]:text-neutral-800 lg:[&_input]:placeholder:text-neutral-600">{quantity}</div>
+                  {notice}
                 </div>
-                {!isLoading &&
-                  !error &&
-                  !contacts.some((contact) => contact.href) && (
-                    <p className="mt-2 text-[10px] leading-5 text-neutral-400">
-                      اطلاعات تماس کارشناس از بک دریافت نشده است.
-                    </p>
-                  )}
               </div>
             </div>
           )}
@@ -403,7 +335,7 @@ export default function ProductPurchasePanel({
         {isLoading && (
           <p role="status" className="text-[10px] leading-5 text-neutral-400">
             {isAir && currentAirMode === "express"
-              ? "در حال دریافت اطلاعات کارشناس…"
+              ? "در حال به‌روزرسانی اطلاعات ارسال…"
               : "در حال محاسبه هزینه‌ها…"}
           </p>
         )}

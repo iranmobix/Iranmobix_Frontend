@@ -1,0 +1,91 @@
+.cell {
+  display: contents;
+}
+
+@media (min-width: 1024px) {
+  .catalog {
+    container: product-catalog / inline-size;
+  }
+
+  .catalog .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .catalog .cell {
+    display: block;
+    position: relative;
+    min-inline-size: 0;
+  }
+
+  .catalog .cell > article {
+    border-radius: 0;
+  }
+
+  .catalog .cell:first-child > article {
+    border-start-start-radius: 8px;
+  }
+
+  .catalog .cell::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    background: var(--neutral-200);
+    pointer-events: none;
+  }
+
+  @container product-catalog (width < 480px) {
+    .catalog .cell:first-child > article {
+      border-start-end-radius: 8px;
+    }
+
+    .cell::before {
+      display: none;
+    }
+  }
+
+  @container product-catalog (480px <= width < 720px) {
+    .catalog .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cell:nth-child(odd)::before {
+      display: none;
+    }
+
+    .catalog .cell:is(:nth-child(2), :first-child:last-child) > article {
+      border-start-end-radius: 8px;
+    }
+  }
+
+  @container product-catalog (720px <= width < 960px) {
+    .catalog .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cell:nth-child(3n + 1)::before {
+      display: none;
+    }
+
+    .catalog .cell:is(:nth-child(3), :nth-child(-n + 2):last-child) > article {
+      border-start-end-radius: 8px;
+    }
+  }
+
+  @container product-catalog (width >= 960px) {
+    .catalog .grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .cell:nth-child(4n + 1)::before {
+      display: none;
+    }
+
+    .catalog .cell:is(:nth-child(4), :nth-child(-n + 3):last-child) > article {
+      border-start-end-radius: 8px;
+    }
+  }
+}

@@ -5,7 +5,8 @@ import { Dialog } from "radix-ui";
 import { ChevronLeft, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCartMoney } from "../utils/cart.utils";
-import CartSummary, { type CartSummaryProps } from "./cart-summary";
+import { getCartQuoteMessage } from "../utils/cart-quote-message";
+import CartSummary, { SummaryPrice, type CartSummaryProps } from "./cart-summary";
 import styles from "./cart-mobile-payment.module.css";
 
 type Props = CartSummaryProps & { error?: string | null };
@@ -43,6 +44,7 @@ export default function CartMobilePayment(props: Props) {
     };
   }, []);
 
+  const quoteMessage = getCartQuoteMessage(props.paymentDetails, props.message);
   const total = props.paymentDetails?.iranTotalToman ?? props.totals.total;
   const totalText = total === "" || total == null
     ? "در انتظار تأیید"
@@ -64,9 +66,10 @@ export default function CartMobilePayment(props: Props) {
           </Dialog.Trigger>
         </div>
         <p className="text-mobile-body-m text-neutral-900 flex flex-wrap items-baseline gap-1">
-          <span>مجموع سبد خرید:</span>
-          <bdi className="text-mobile-label-l">{totalText}</bdi>
+          <span>{quoteMessage ? "مجموع قیمت کالاها:" : "مجموع سبد خرید:"}</span>
+          {quoteMessage && props.paymentDetails ? <span className="text-mobile-label-l"><SummaryPrice toman={props.paymentDetails.chinaTotalToman ?? null} cny={props.paymentDetails.chinaTotalCny} /></span> : <bdi className="text-mobile-label-l">{totalText}</bdi>}
         </p>
+        {quoteMessage && <p role="status" className="text-mobile-caption leading-6 text-secondary-600">{quoteMessage}</p>}
         <Button
           type="button"
           onClick={props.onContinue}

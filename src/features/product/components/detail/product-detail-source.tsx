@@ -32,7 +32,7 @@ const ProductDetailSource = ({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={isAlibaba ? "سایت مرجع علی‌بابا" : source || "سایت مرجع"}
-        className="text-mobile-caption lg:text-desktop-caption text-primary-700 hover:text-primary-500 inline-flex shrink-0 items-center gap-1.5"
+        className="text-mobile-caption lg:text-desktop-caption text-primary-700 hover:text-primary-500 inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-primary-600 px-2 py-1"
       >
         سایت مرجع{" "}
         <Image

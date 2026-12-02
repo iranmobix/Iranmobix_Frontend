@@ -60,7 +60,7 @@ export function SalesExpertCard({ expert }: SalesExpertCardProps) {
             aria-label={`${label} با ${expert.full_name}`}
             aria-disabled={!href}
             tabIndex={href ? undefined : -1}
-            className="focus-visible:outline-primary-500 rounded-full transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 aria-disabled:pointer-events-none aria-disabled:opacity-40"
+            className="bg-primary-500 focus-visible:outline-primary-500 rounded-full transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 aria-disabled:pointer-events-none aria-disabled:opacity-40"
           >
             <Image src={icon} alt="" className="size-10 lg:size-14" />
           </a>

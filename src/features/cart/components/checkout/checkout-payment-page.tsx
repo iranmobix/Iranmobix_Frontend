@@ -1,4 +1,6 @@
 "use client";
+import { getUserFacingError } from "../../../../shared/utils/user-facing-error";
+import CheckoutOrderTrackingRedirect from "./checkout-order-tracking-redirect";
 import PageLoading from "@/shared/components/page-loading";
 import CheckoutDialog from "./checkout-dialog";
 import { checkoutPaymentApi } from "../../api/checkout-payment.api";
@@ -209,6 +211,8 @@ export default function CheckoutPaymentPage({
       }}
     />
   );
+  if (!needsLogin && (receiptSuccess || (payment.isSuccess && payment.data.payment_type === "wallet")))
+    return <CheckoutOrderTrackingRedirect trackingCode={trackingCode} notice={receiptSuccess ? "receipt" : "wallet"} />;
   return (
     <div
       dir="rtl"
@@ -281,20 +285,12 @@ export default function CheckoutPaymentPage({
                 role="alert"
                 className="rounded bg-white p-4 text-sm text-red-500"
               >
-                {axios.isAxiosError(online.mutation.error)
-                  ? online.mutation.error.response?.data?.error?.message ||
-                    online.mutation.error.response?.data?.detail ||
-                    "اتصال به درگاه ناموفق بود؛ دوباره تلاش کنید."
-                  : online.mutation.error.message}
+                {getUserFacingError(online.mutation.error, "اتصال به درگاه ناموفق بود؛ دوباره تلاش کنید.")}
               </p>
             )}
             {query.isError && (
               <div role="alert" className="rounded-lg bg-white p-6 text-sm">
-                {axios.isAxiosError(query.error)
-                  ? query.error.response?.data?.error?.message ||
-                    query.error.response?.data?.detail ||
-                    "دریافت اطلاعات پرداخت ناموفق بود؛ کد تخفیف یا دسترسی سفارش را بررسی کنید."
-                  : "پاسخ اطلاعات پرداخت نامعتبر بود؛ دوباره بررسی کنید."}
+                {getUserFacingError(query.error, "اطلاعات پرداخت فعلاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.")}
               </div>
             )}
             {payment.isError && (
@@ -302,11 +298,7 @@ export default function CheckoutPaymentPage({
                 role="alert"
                 className="rounded bg-white p-4 text-sm text-red-500"
               >
-                {axios.isAxiosError(payment.error)
-                  ? payment.error.response?.data?.error?.message ||
-                    payment.error.response?.data?.detail ||
-                    "ثبت پرداخت تأیید نشد؛ وضعیت سفارش را بررسی کنید."
-                  : "پاسخ ثبت پرداخت نامعتبر بود؛ قبل از تکرار وضعیت سفارش را بررسی کنید."}
+                {getUserFacingError(payment.error, "نتیجه پرداخت هنوز مشخص نیست. پیش از پرداخت دوباره، وضعیت سفارش را بررسی کنید.")}
               </p>
             )}
             {receiptSuccess && (
@@ -360,7 +352,7 @@ export default function CheckoutPaymentPage({
                       )}
                       {query.addressQuery.data?.hasMore && (
                         <p className="text-xs">
-                          فهرست آدرس‌های بک چندصفحه‌ای است؛ فعلاً صفحهٔ اول
+                          در حال حاضر بخشی از آدرس‌های شما
                           نمایش داده می‌شود.
                         </p>
                       )}
@@ -495,7 +487,7 @@ export default function CheckoutPaymentPage({
           onSaved={() => {
             setAddressOpen(false);
             setAddressNotice(
-              "آدرس ثبت شد؛ فهرست آدرس‌ها دوباره از بک دریافت می‌شود.",
+              "آدرس ثبت شد؛ فهرست آدرس‌های شما در حال به‌روزرسانی است.",
             );
           }}
         />

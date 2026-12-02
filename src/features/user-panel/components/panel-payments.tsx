@@ -9,7 +9,7 @@ import {
   formatPanelDate,
   formatPanelMoney,
 } from "../utils/panel-display.utils";
-const MISSING_VALUE = "بدون مقدار از سمت بک‌اند";
+const MISSING_VALUE = "در دسترس نیست";
 function paymentDate(value: string | null) {
   if (!value) return MISSING_VALUE;
   const formatted = formatPanelDate(value);

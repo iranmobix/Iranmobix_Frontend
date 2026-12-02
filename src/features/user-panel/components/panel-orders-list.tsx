@@ -1,33 +1,86 @@
 "use client";
-import PageLoading from "@/shared/components/page-loading";
-import { useId, useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import type { PanelOrder } from "../types/panel-order.types";
-import PanelOrderTimeline from "./panel-order-timeline";
+import { mapCustomerOrderDetail } from "../mappers/panel-order-detail.mapper";
+import {
+  getOrderStatusInteraction,
+  MISSING_ORDER_VALUE as MISSING_VALUE,
+  type OrderModalKind,
+} from "../utils/panel-order-state";
 import PanelInvoiceLink from "./panel-invoice-link";
+import PanelOrderDialog from "./panel-order-dialog";
 import { customerOrdersApi } from "../api/customer-orders.api";
 import {
   formatPanelMoney,
   formatPanelDate,
 } from "../utils/panel-display.utils";
-const MISSING_VALUE = "بدون مقدار از سمت بک‌اند";
-export default function PanelOrdersList({ orders }: { orders: PanelOrder[] }) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const selected = orders.find((order) => order.id === expandedId);
+
+const statusActionClass =
+  "text-primary-600 focus-visible:outline-primary-500 cursor-pointer rounded no-underline focus-visible:outline-2";
+
+export default function PanelOrdersList({
+  orders,
+  sessionId,
+  initialOrderCode,
+}: {
+  orders: PanelOrder[];
+  sessionId?: string | null;
+  initialOrderCode?: string;
+}) {
+  const [modal, setModal] = useState<{
+    orderId: string;
+    kind: OrderModalKind;
+  } | null>(
+    initialOrderCode ? { orderId: initialOrderCode, kind: "details" } : null,
+  );
+  const opener = useRef<HTMLButtonElement>(null);
+  const selected = orders.find((order) => order.id === modal?.orderId);
+  const canLoadDetails = Boolean(
+    sessionId && selected && selected.code !== MISSING_VALUE,
+  );
+
+  function openModal(
+    orderId: string,
+    kind: OrderModalKind,
+    button: HTMLButtonElement,
+  ) {
+    opener.current = button;
+    setModal({ orderId, kind });
+  }
+
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, []);
   const detailQuery = useQuery({
-    queryKey: ["user-panel", "order-detail", selected?.code],
-    queryFn: () => {
+    queryKey: ["user-panel", "order-detail", sessionId, selected?.code],
+    queryFn: async ({ signal }) => {
       if (!selected) throw new Error("سفارشی انتخاب نشده است.");
-      return customerOrdersApi.get(selected.code);
+      return mapCustomerOrderDetail(
+        await customerOrdersApi.get(selected.code, signal),
+      );
     },
-    enabled: Boolean(selected && selected.code !== MISSING_VALUE),
+    enabled: canLoadDetails,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    refetchInterval: (query) =>
+      query.state.status === "success" &&
+      ["pending_review", "finalizing", "payment_pending"].includes(
+        query.state.data?.order.statusCode ?? "",
+      )
+        ? 15000
+        : false,
+    refetchIntervalInBackground: false,
     retry: false,
   });
-  const id = useId();
   return (
     <div className="pt-5">
-      <div className="overflow-x-auto rounded-md border border-primary-100">
+      <div className="border-primary-100 overflow-x-auto rounded-md border">
         <table className="w-full min-w-[700px] table-fixed border-collapse text-right text-[11px] leading-5">
           <caption className="sr-only">فهرست سفارشات</caption>
           <thead>
@@ -40,11 +93,12 @@ export default function PanelOrdersList({ orders }: { orders: PanelOrder[] }) {
                 "وضعیت",
                 "تاریخ سفارش",
                 "جزئیات",
+                "فاکتور",
               ].map((label) => (
                 <th
                   key={label}
                   scope="col"
-                  className="border-b border-l border-primary-100 px-3 py-2 font-medium text-neutral-900 last:border-l-0"
+                  className="border-primary-100 border-b border-l px-3 py-2 font-medium text-neutral-900 last:border-l-0"
                 >
                   {label}
                 </th>
@@ -52,121 +106,109 @@ export default function PanelOrdersList({ orders }: { orders: PanelOrder[] }) {
             </tr>
           </thead>
           <tbody>
-            {orders.map((order) => (
-              <tr key={order.id} className="align-top text-neutral-700">
-                <td className="border-b border-l border-primary-100 px-3 py-3 [tr:last-child_&]:border-b-0">
-                  <bdi>{order.productTitle}</bdi>
-                </td>
-                <td className="break-all border-b border-l border-primary-100 px-3 py-3 [tr:last-child_&]:border-b-0">
-                  <bdi>{order.code}</bdi>
-                </td>
-                <td className="border-b border-l border-primary-100 px-3 py-3 [tr:last-child_&]:border-b-0">
-                  {order.quantity === null
-                    ? MISSING_VALUE
-                    : order.quantity.toLocaleString("fa-IR")}
-                </td>
-                <td className="border-b border-l border-primary-100 px-3 py-3 [tr:last-child_&]:border-b-0">
-                  {order.amount ? (
-                    <>
-                      <bdi>{formatPanelMoney(order.amount, order.currency ?? "")}</bdi>
-                      {!order.currency && (
-                        <span className="block text-[10px] text-neutral-500">
-                          واحد پول: {MISSING_VALUE}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    MISSING_VALUE
-                  )}
-                </td>
-                <td className="border-b border-l border-primary-100 px-3 py-3 [tr:last-child_&]:border-b-0">
-                  {order.statusLabel}
-                </td>
-                <td className="border-b border-l border-primary-100 px-3 py-3 [tr:last-child_&]:border-b-0">
-                  {order.orderedAt ? (
-                    <time dateTime={order.orderedAt}>
-                      {formatPanelDate(order.orderedAt)}
-                    </time>
-                  ) : (
-                    MISSING_VALUE
-                  )}
-                </td>
-                <td className="border-b border-primary-100 px-3 py-3 [tr:last-child_&]:border-b-0">
-                  <button
-                    type="button"
-                    onClick={() => setExpandedId(order.id)}
-                    aria-label={"مشاهده وضعیت سفارش " + order.code}
-                    aria-expanded={order.id === selected?.id}
-                    aria-controls={id}
-                    className="rounded text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
-                  >
-                    مشاهده
-                  </button>
-                  <span className="mt-1 block text-[10px] text-neutral-500">
-                    فاکتور: <PanelInvoiceLink invoice={order.invoice} />
-                  </span>
-                </td>
-              </tr>
-            ))}
+            {orders.map((order) => {
+              const status = getOrderStatusInteraction(order, now);
+              return (
+                <tr key={order.id} className="align-top text-neutral-700">
+                  <td className="border-primary-100 border-b border-l px-3 py-3 [tr:last-child_&]:border-b-0">
+                    <bdi>{order.productTitle}</bdi>
+                  </td>
+                  <td className="border-primary-100 border-b border-l px-3 py-3 break-all [tr:last-child_&]:border-b-0">
+                    <bdi>{order.code}</bdi>
+                  </td>
+                  <td className="border-primary-100 border-b border-l px-3 py-3 [tr:last-child_&]:border-b-0">
+                    {order.quantity === null
+                      ? MISSING_VALUE
+                      : order.quantity.toLocaleString("fa-IR")}
+                  </td>
+                  <td className="border-primary-100 border-b border-l px-3 py-3 [tr:last-child_&]:border-b-0">
+                    {order.amount ? (
+                      <>
+                        <bdi>
+                          {formatPanelMoney(order.amount, order.currency ?? "")}
+                        </bdi>
+                        {!order.currency && (
+                          <span className="block text-[10px] text-neutral-500">
+                            واحد پول: {MISSING_VALUE}
+                          </span>
+                        )}
+                      </>
+                    ) : order.reviewStatus === "pending_review" ? (
+                      "پس از بررسی کارشناس اعلام می‌شود"
+                    ) : (
+                      "قیمت نهایی هنوز اعلام نشده است"
+                    )}
+                  </td>
+                  <td className="border-primary-100 border-b border-l px-3 py-3 [tr:last-child_&]:border-b-0">
+                    {status.kind === "payment" ? (
+                      <Link href={status.href} className={statusActionClass}>
+                        {status.label}
+                      </Link>
+                    ) : status.kind === "expert" ||
+                      status.kind === "timeline" ? (
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        className={statusActionClass}
+                        onClick={(event) =>
+                          openModal(order.id, status.kind, event.currentTarget)
+                        }
+                      >
+                        {status.label}
+                      </button>
+                    ) : (
+                      status.label
+                    )}
+                  </td>
+                  <td className="border-primary-100 border-b border-l px-3 py-3 [tr:last-child_&]:border-b-0">
+                    {order.orderedAt ? (
+                      <time dateTime={order.orderedAt}>
+                        {formatPanelDate(order.orderedAt)}
+                      </time>
+                    ) : (
+                      MISSING_VALUE
+                    )}
+                  </td>
+                  <td className="border-primary-100 border-b border-l px-3 py-3 [tr:last-child_&]:border-b-0">
+                    <button
+                      type="button"
+                      onClick={(event) =>
+                        openModal(order.id, "details", event.currentTarget)
+                      }
+                      aria-label={"جزئیات سفارش " + order.code}
+                      aria-haspopup="dialog"
+                      className="text-primary-500 focus-visible:ring-primary-300 cursor-pointer rounded no-underline focus-visible:ring-2 focus-visible:outline-none"
+                    >
+                      جزئیات
+                    </button>
+                  </td>
+                  <td className="border-primary-100 border-b px-3 py-3 [tr:last-child_&]:border-b-0">
+                    <PanelInvoiceLink invoice={order.invoice} />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <div className="mt-5 flex justify-center">
-        <button
-          type="button"
-          aria-expanded={Boolean(selected)}
-          aria-controls={id}
-          onClick={() =>
-            setExpandedId(selected ? null : (orders[0]?.id ?? null))
-          }
-          className="flex items-center gap-1 rounded px-3 py-2 text-xs text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
-        >
-          {selected ? "نمایش کمتر" : "نمایش بیشتر"}
-          {selected ? (
-            <ChevronUp size={16} aria-hidden="true" />
-          ) : (
-            <ChevronDown size={16} aria-hidden="true" />
-          )}
-        </button>
-      </div>
-      <div id={id}>
-        {selected && (
-          <>
-            <div className="mt-5 rounded-md bg-neutral-50 p-3 text-xs text-neutral-700">
-              {selected.code === MISSING_VALUE ? (
-                <p>جزئیات سفارش: بدون مقدار از سمت بک‌اند</p>
-              ) : detailQuery.isPending ? (
-                <PageLoading title="در حال دریافت جزئیات سفارش…" description="اطلاعات سفارش شما در حال دریافت است." />
-              ) : detailQuery.isError ? (
-                <div role="alert" className="flex items-center justify-between gap-3">
-                  <span>دریافت جزئیات سفارش ناموفق بود.</span>
-                  <button
-                    type="button"
-                    onClick={() => void detailQuery.refetch()}
-                    className="text-primary-500"
-                  >
-                    تلاش مجدد
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p>
-                    کد سفارش: {detailQuery.data?.order_code || MISSING_VALUE}
-                  </p>
-                  <p className="mt-1 text-neutral-500">
-                    اطلاعات تکمیلی سفارش در پاسخ این API ارسال نشده است.
-                  </p>
-                </>
-              )}
-            </div>
-            <PanelOrderTimeline
-              steps={selected.steps}
-              code={selected.code}
-              invoice={selected.invoice}
-            />
-          </>
-        )}
-      </div>
+      {modal && selected && (
+        <PanelOrderDialog
+          kind={modal.kind}
+          order={selected}
+          detail={detailQuery.data}
+          now={now}
+          pending={canLoadDetails && detailQuery.isPending}
+          error={detailQuery.isError ? detailQuery.error : undefined}
+          retry={() => void detailQuery.refetch()}
+          onClose={() => setModal(null)}
+          onCloseAutoFocus={(event) => {
+            if (opener.current?.isConnected) {
+              event.preventDefault();
+              opener.current.focus();
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -178,7 +178,7 @@ export default function PanelTickets() {
                         {formatPanelDate(ticket.createdAt)}
                       </time>
                     ) : (
-                      ticket.createdAt || "بدون مقدار از سمت بک‌اند"
+                      ticket.createdAt || "در دسترس نیست"
                     )}
                   </td>
                   <td className="border-b border-primary-100 px-3 py-1.5 [tr:last-child_&]:border-b-0">

@@ -11,9 +11,9 @@ type BreadcrumbProps = {
 };
 
 const Breadcrumb = ({ items }: BreadcrumbProps) => {
-  const typography = "text-mobile-caption lg:text-desktop-body-m";
-  const itemColor = "text-neutral-700";
-  const currentColor = "text-neutral-800";
+  const typography = "text-mobile-caption lg:text-desktop-body-s";
+  const itemColor = "text-neutral-700 lg:text-neutral-800";
+  const currentColor = "text-neutral-800 lg:text-neutral-900";
   const separatorColor = itemColor;
   return (
     <nav aria-label="مسیر صفحه" className="flex items-center gap-2">

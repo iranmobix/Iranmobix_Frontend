@@ -5,16 +5,30 @@ import { ServicesSection } from "./services/services-section";
 import { TrustedCustomers } from "./trusted-customers/trusted-customers";
 import { SalesExpertsSection } from "@/features/sales-experts/components/SalesExpertsSection";
 
+import {
+  LandingScrollSection,
+  LandingScrollTransitions,
+} from "./landing-scroll-transitions";
+
 export function LandingPage() {
   return (
-    <div className="flex flex-col">
-      {" "}
+    <LandingScrollTransitions>
       <HeroSection />
-      <ServicesSection />
-      <TrustedCustomers />
-      <ProductSources />
-      <CalculatingSection />
-      <SalesExpertsSection />
-    </div>
+      <LandingScrollSection tone="100">
+        <ServicesSection />
+      </LandingScrollSection>
+      <LandingScrollSection tone="50">
+        <TrustedCustomers />
+      </LandingScrollSection>
+      <LandingScrollSection tone="100">
+        <ProductSources />
+      </LandingScrollSection>
+      <LandingScrollSection tone="50">
+        <CalculatingSection />
+      </LandingScrollSection>
+      <LandingScrollSection tone="100">
+        <SalesExpertsSection />
+      </LandingScrollSection>
+    </LandingScrollTransitions>
   );
 }

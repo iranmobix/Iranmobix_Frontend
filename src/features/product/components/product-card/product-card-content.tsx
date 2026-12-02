@@ -1,3 +1,4 @@
+import SellerName from "../seller-name";
 import chinaFlag from "../../assets/china.svg";
 import iranFlag from "../../assets/iran.svg";
 import Image from "next/image";
@@ -62,9 +63,9 @@ export default function ProductCardContent({
             </p>
           )}
           {seller?.name && (
-            <div className="text-desktop-body-s flex min-w-0 items-center gap-1.5 leading-6 text-primary-500">
+            <div className="text-desktop-body-s flex min-w-0 items-center gap-1.5 leading-6 text-neutral-800">
               <Image src={factory} alt="" width={16} height={16} className="size-4 shrink-0" />
-              <bdi title={seller.name} className="min-w-0 truncate">{seller.name}</bdi>
+              <SellerName name={seller.name} url={seller.officialUrl} className="truncate" />
               {seller.badges?.includes("verified") && <Image src={verified} alt="فروشنده تأییدشده" width={20} height={20} className="size-5 shrink-0" />}
             </div>
           )}
@@ -86,6 +87,7 @@ export default function ProductCardContent({
         {product.title || "—"}
       </h3>
       <div className="text-desktop-label-l flex min-w-0 flex-wrap items-baseline gap-x-1 gap-y-0.5 leading-6 text-neutral-1000">
+        <Image src={chinaFlag} alt="" width={16} height={16} className="size-4 shrink-0" aria-hidden="true" />
         <bdi className="shrink-0">
           {sourceAmount(displayPrice.amount, displayPrice.currency)}
         </bdi>
@@ -110,9 +112,7 @@ export default function ProductCardContent({
           height={16}
           className="size-4 shrink-0"
         />
-        <span dir="auto" title={seller?.name} className="min-w-0 truncate">
-          {seller?.name || "فروشنده: —"}
-        </span>
+        <SellerName name={seller?.name || "فروشنده: —"} url={seller?.officialUrl} className="truncate" />
         {seller?.badges?.includes("verified") && (
           <Image
             src={verified}

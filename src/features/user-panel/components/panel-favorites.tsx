@@ -96,10 +96,10 @@ export default function PanelFavorites() {
                   {selected.title}
                 </h2>
                 <p>
-                  قیمت: <bdi>{selected.priceCny ? `¥${formatPanelMoney(selected.priceCny, "")}` : "بدون مقدار از سمت بک‌اند"}</bdi>
+                  قیمت: <bdi>{selected.priceCny ? `¥${formatPanelMoney(selected.priceCny, "")}` : "در دسترس نیست"}</bdi>
                 </p>
                 <p>
-                  معادل: {selected.priceToman !== null ? formatPanelMoney(selected.priceToman, "IRT") : "بدون مقدار از سمت بک‌اند"}
+                  معادل: {selected.priceToman !== null ? formatPanelMoney(selected.priceToman, "IRT") : "در دسترس نیست"}
                 </p>
                 <p>
                   فروشنده: <bdi>{selected.sellerName}</bdi>

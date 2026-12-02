@@ -1,16 +1,13 @@
 "use client";
 import PageLoading from "@/shared/components/page-loading";
-import Image from "next/image";
-import { Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getUserFacingError } from "@/shared/utils/user-facing-error";
 import { usePanelComments } from "../hooks/use-panel-comments";
 import type { PanelCommentStatus } from "../types/panel-comment.types";
 const statuses: Record<PanelCommentStatus, { label: string; style: string }> = {
   approved: { label: "تأیید شده", style: "bg-teal-100 text-teal-700" },
-  pending: { label: "در انتظار تأیید", style: "bg-amber-100 text-amber-700" },
-  rejected: { label: "رد شده", style: "bg-red-100 text-red-600" },
+  unapproved: { label: "تأیید نشده", style: "bg-amber-100 text-amber-700" },
 };
-const MISSING_VALUE = "بدون مقدار از سمت بک‌اند";
 export default function PanelComments() {
   const query = usePanelComments();
   const comments = query.data ?? [];
@@ -29,7 +26,7 @@ export default function PanelComments() {
           role="alert"
           className="flex min-h-64 flex-col items-center justify-center gap-4 text-sm"
         >
-          <p>دریافت دیدگاه‌ها ناموفق بود.</p>
+          <p>{getUserFacingError(query.error, "دریافت دیدگاه‌ها ناموفق بود. لطفاً دوباره تلاش کنید.")}</p>
           <Button onClick={() => void query.refetch()}>تلاش مجدد</Button>
         </div>
       ) : comments.length === 0 ? (
@@ -39,49 +36,22 @@ export default function PanelComments() {
       ) : (
         <ul className="mt-4 space-y-4">
           {comments.map((comment) => {
-            const status = comment.status ? statuses[comment.status] : null;
+            const status = statuses[comment.status];
             return (
               <li key={comment.id}>
               <article
                 aria-labelledby={"comment-" + comment.id}
                 className="rounded-md border border-primary-100 p-3 sm:p-4"
               >
-                <div
-                  dir="ltr"
-                  className="flex items-center justify-between gap-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded border border-neutral-200 bg-neutral-100">
-                      {comment.productImage ? (
-                        <Image
-                          src={comment.productImage}
-                          alt={comment.productTitle}
-                          width={48}
-                          height={48}
-                          className="size-full object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <span className="flex flex-col items-center gap-0.5 text-neutral-400">
-                          <Package size={20} aria-hidden="true" />
-                          <span className="text-center text-[7px] leading-3">
-                            بدون تصویر
-                          </span>
-                        </span>
-                      )}
-                    </div>
-                    <h2
-                      id={"comment-" + comment.id}
-                      className="max-w-64 break-words text-left text-xs leading-5 font-normal text-neutral-900"
-                    >
-                      <bdi>{comment.productTitle}</bdi>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <h2 id={"comment-" + comment.id} className="break-words text-xs leading-5 font-medium text-neutral-900">
+                      {comment.author}
                     </h2>
+                    <time className="text-xs text-neutral-700" dir="ltr">{comment.date}</time>
                   </div>
-                  <span
-                    dir="rtl"
-                    className={`shrink-0 rounded px-2 py-1 text-[10px] leading-4 ${status?.style ?? "bg-neutral-100 text-neutral-600"}`}
-                  >
-                    {status?.label ?? MISSING_VALUE}
+                  <span className={`shrink-0 rounded px-2 py-1 text-[10px] leading-4 ${status.style}`}>
+                    {status.label}
                   </span>
                 </div>
                 <div
@@ -91,6 +61,12 @@ export default function PanelComments() {
                 <p className="whitespace-pre-wrap break-words text-xs leading-6 text-neutral-600">
                   {comment.body}
                 </p>
+                {comment.answers.map((answer, index) => (
+                  <div key={index} className="mt-3 rounded-md bg-secondary-50 p-3">
+                    <h3 className="text-xs font-medium text-neutral-900">{answer.name}</h3>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-6 text-neutral-800">{answer.text}</p>
+                  </div>
+                ))}
               </article>
               </li>
             );

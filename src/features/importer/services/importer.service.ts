@@ -1,3 +1,4 @@
+import { tokenStorage } from "@/features/auth/utils/token-storage";
 import { isCompleteImageResult, MAX_IMAGE_SEARCH_RETRIES } from "../utils/image-result-validation";
 import { readImageSearchRequest, saveImageSearchRequest } from "./image-search-request.storage";
 import { z } from "zod";
@@ -150,7 +151,7 @@ export const importerService = {
       throw new Error("شناسه پاسخ با درخواست یکسان نیست.");
     const incompleteImageResults = result.import_type === "image" &&
       isImportJobReadyForResults(result) && result.results.some((card) => !isCompleteImageResult(card));
-    if (incompleteImageResults && savedRequest && savedRequest.retries < MAX_IMAGE_SEARCH_RETRIES) {
+    if (incompleteImageResults && savedRequest && tokenStorage.getAccessToken() && savedRequest.retries < MAX_IMAGE_SEARCH_RETRIES) {
       signal?.throwIfAborted();
       const accepted = discoverAcceptedSchema.parse(await importerApi.importImage(savedRequest.payload, signal));
       await saveImageSearchRequest(id, {

@@ -3,8 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   icons: {
-    icon: [{ url: "/images/logo/favicon.png?v=iranmobix", type: "image/png" }],
-    shortcut: "/images/logo/favicon.ico?v=iranmobix",
+    icon: [{ url: "/images/logo/favicon.png", type: "image/png", sizes: "96x96" }],
+    shortcut: "/images/logo/favicon.ico",
   },
 };
 export default function RootLayout({

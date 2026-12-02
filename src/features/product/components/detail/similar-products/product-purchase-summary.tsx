@@ -1,9 +1,9 @@
 import type { ProductTomanPricing } from "../../../services/product-toman-pricing";
-import Image from "next/image";
 import ProductPurchaseForm from "../product-purchase-form";
 import ProductPricing from "../product-pricing";
-import { ProductDetail } from "@/features/product/types/domain/product-detail.types";
-
+import ProductPurchasePreview from "../product-purchase-preview";
+import ProductDetailSource from "../product-detail-source";
+import type { ProductDetail } from "../../../types/domain/product-detail.types";
 import type { AddToCartShippingMethod } from "@/features/cart/types/api/cart-payload.types";
 
 type ProductPurchaseSummaryProps = {
@@ -13,43 +13,26 @@ type ProductPurchaseSummaryProps = {
   isMock?: boolean;
 };
 
-const ProductPurchaseSummary = ({
+export default function ProductPurchaseSummary({
   product,
   isMock = false,
   shippingMethod,
   tomanPricing,
-}: ProductPurchaseSummaryProps) => {
+}: ProductPurchaseSummaryProps) {
+  const title = product.persianTitle?.trim() || product.englishTitle?.trim() || product.title;
   return (
-    <section className="flex w-full flex-col gap-6 bg-white p-6">
-      {/* Product Header */}
-      <div className="grid grid-cols-[1fr_110px] items-start gap-4">
-        {/* Product Info */}
-        <div className="min-w-0">
-          <p className="text-body-lg-medium text-neutral-900">
-            {product.shortDescription?.trim() || product.title || "—"}
-          </p>
-        </div>
-
-        {/* Product Image */}
-        <div className="relative h-[110px] w-[110px] overflow-hidden rounded-md">
-          {product.primaryImage ? (
-            <Image
-              src={product.primaryImage}
-              alt={product.title}
-              fill
-              className="object-contain"
-            />
-          ) : (
-            <span className="text-sm text-neutral-500">تصویر: —</span>
-          )}
-        </div>
-      </div>
-
+    <section className="flex w-full flex-col gap-6 bg-white p-6" dir="rtl">
+      <ProductPurchasePreview title={title} image={product.primaryImage} seller={product.seller} />
       <ProductPurchaseForm
         product={product}
         isMock={isMock}
         shippingMethod={shippingMethod}
         compact
+        secondaryAction={product.officialUrl ? (
+          <div className="[&_a]:h-10 [&_a]:text-desktop-label-m [&_a]:text-primary-600">
+            <ProductDetailSource source={product.source} url={product.officialUrl} compact />
+          </div>
+        ) : undefined}
       >
         <div className="mb-4">
           <ProductPricing product={product} tomanPricing={tomanPricing} />
@@ -57,6 +40,4 @@ const ProductPurchaseSummary = ({
       </ProductPurchaseForm>
     </section>
   );
-};
-
-export default ProductPurchaseSummary;
+}

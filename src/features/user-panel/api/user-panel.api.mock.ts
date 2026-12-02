@@ -1,7 +1,5 @@
 import { panelFavoritesMock } from "../mock/panel-favorites.mock";
 import type { PanelFavoriteApi } from "../types/panel-favorite.types";
-import { panelCommentsMock } from "../mock/panel-comments.mock";
-import type { PanelCommentApi } from "../types/panel-comment.types";
 import { userPanelMock } from "../mock/user-panel.mock";
 import type { UserPanelAccountApi } from "../types/user-panel-api.types";
 
@@ -50,9 +48,6 @@ export const userPanelMockApi = {
   },
   async getFavorites(): Promise<PanelFavoriteApi[]> {
     return structuredClone(panelFavoritesMock);
-  },
-  async getComments(): Promise<PanelCommentApi[]> {
-    return structuredClone(panelCommentsMock);
   },
   async getTickets(): Promise<PanelTicketApi[]> {
     return structuredClone(panelTicketsMock);

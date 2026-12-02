@@ -14,7 +14,7 @@ export function SalesExpertsSection() {
       dir="rtl"
     >
       <div className="mx-auto flex w-full max-w-[1216px] flex-col gap-6 lg:gap-16">
-        <div className="flex flex-col gap-2 lg:gap-4">
+        <div data-landing-motion="intro" className="flex flex-col gap-2 lg:gap-4">
           <h2 className="text-mobile-h6 text-neutral-1000 lg:text-heading-xs lg:font-semibold">
             برای دریافت مشاوره و خرید امروز تماس بگیرید.
           </h2>
@@ -28,31 +28,33 @@ export function SalesExpertsSection() {
           </p>
         </div>
 
-        {experts?.length ? (
-          <div className="grid grid-cols-1 gap-14 pt-[39px] lg:grid-cols-3 lg:gap-6 lg:pt-20">
-            {experts.map((expert) => (
-              <SalesExpertCard key={expert.id} expert={expert} />
-            ))}
-          </div>
-        ) : isPending ? (
-          <SectionDataState
-            kind="loading"
-            title="در حال دریافت اطلاعات کارشناسان"
-            description="لطفاً کمی صبر کنید؛ راه‌های ارتباط با کارشناسان در حال دریافت است."
-          />
-        ) : isError ? (
-          <SectionDataState
-            kind="error"
-            title="ارتباط با کارشناسان فعلاً در دسترس نیست"
-            description="اطلاعات کارشناسان دریافت نشد. لطفاً کمی بعد دوباره تلاش کنید یا از راه‌های ارتباطی پایین صفحه با ما تماس بگیرید."
-            onRetry={() => void refetch()}
-          />
-        ) : (
-          <SectionDataState
-            title="اطلاعات کارشناسان به‌زودی نمایش داده می‌شود"
-            description="در حال حاضر کارشناسی برای نمایش وجود ندارد. برای دریافت مشاوره از راه‌های ارتباطی پایین صفحه با ما تماس بگیرید."
-          />
-        )}
+        <div data-landing-motion="body">
+          {experts?.length ? (
+            <div className="grid grid-cols-1 gap-14 pt-[39px] lg:grid-cols-3 lg:gap-6 lg:pt-20">
+              {experts.map((expert) => (
+                <SalesExpertCard key={expert.id} expert={expert} />
+              ))}
+            </div>
+          ) : isPending ? (
+            <SectionDataState
+              kind="loading"
+              title="در حال دریافت اطلاعات کارشناسان"
+              description="لطفاً کمی صبر کنید؛ راه‌های ارتباط با کارشناسان در حال دریافت است."
+            />
+          ) : isError ? (
+            <SectionDataState
+              kind="error"
+              title="ارتباط با کارشناسان فعلاً در دسترس نیست"
+              description="اطلاعات کارشناسان دریافت نشد. لطفاً کمی بعد دوباره تلاش کنید یا از راه‌های ارتباطی پایین صفحه با ما تماس بگیرید."
+              onRetry={() => void refetch()}
+            />
+          ) : (
+            <SectionDataState
+              title="اطلاعات کارشناسان به‌زودی نمایش داده می‌شود"
+              description="در حال حاضر کارشناسی برای نمایش وجود ندارد. برای دریافت مشاوره از راه‌های ارتباطی پایین صفحه با ما تماس بگیرید."
+            />
+          )}
+        </div>
       </div>
     </section>
   );

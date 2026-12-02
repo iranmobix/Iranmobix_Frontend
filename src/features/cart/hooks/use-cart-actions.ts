@@ -24,7 +24,14 @@ export function useAddToCart() {
     retry: false,
     onMutate: () => queryClient.cancelQueries({ queryKey: CART_QUERY_KEY }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY, refetchType: "none" });
+      // Refresh even when a first-time guest header only observed an empty cache.
+      // A failed GET must never turn a confirmed add into a failed POST or retry it.
+      void queryClient.fetchQuery({
+        queryKey: CART_QUERY_KEY,
+        queryFn: ({ signal }) => cartService.getCart({ source: "api", signal }),
+        staleTime: 0,
+      }).catch(() => undefined);
     },
   });
   const add = async (input: AddToCartInput) => {

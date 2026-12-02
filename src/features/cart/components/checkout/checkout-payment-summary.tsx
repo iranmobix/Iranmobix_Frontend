@@ -34,7 +34,7 @@ export default function CheckoutPaymentSummary({
         ? "ریال"
         : data.currency === "TOMAN"
           ? "تومان"
-          : (data.currency ?? "(واحد از بک مشخص نشده)"),
+          : (data.currency ?? "(واحد نامشخص)"),
     );
   return (
     <aside className="flex flex-col gap-3 lg:sticky lg:top-6 lg:block lg:space-y-4">

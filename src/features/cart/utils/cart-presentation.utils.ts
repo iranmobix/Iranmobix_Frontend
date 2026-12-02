@@ -17,19 +17,19 @@ export function getCartItemDataNotes(item: ServerCartItem) {
     colorNote: color
       ? item.selectedColor?.value
         ? null
-        : "کد رنگ از بک ارسال نشده"
+        : "اطلاعات رنگ در دسترس نیست"
       : item.selectedOptions.color == null
-        ? "رنگ انتخاب‌شده از بک ارسال نشده"
-        : "ساختار رنگ دریافتی از بک مشخص نیست",
+        ? "رنگ انتخاب‌شده مشخص نیست"
+        : "اطلاعات رنگ در دسترس نیست",
     guaranteeNote:
       getCartOptionName(item.selectedOptions.guarantee) || getCartFieldNote(item.dataIssues,"product.guarantee.available") || (item.selectedOptions.guarantee != null
-        ? "ساختار گارانتی انتخاب‌شده از بک مشخص نیست"
+        ? "اطلاعات گارانتی در دسترس نیست"
         : !guarantee.available
-          ? "ندارد (طبق پاسخ بک)"
-          : "گارانتی انتخاب‌شده از بک ارسال نشده"),
+          ? "ندارد"
+          : "اطلاعات گارانتی در دسترس نیست"),
     sellerNote:
       getCartOptionName(item.product.seller) || getCartFieldNote(item.dataIssues,"product.seller") || (item.product.seller == null
-        ? "از بک ارسال نشده"
-        : "ساختار فروشندهٔ دریافتی از بک مشخص نیست"),
+        ? "در دسترس نیست"
+        : "اطلاعات فروشنده در دسترس نیست"),
   };
 }

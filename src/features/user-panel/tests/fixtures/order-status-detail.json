@@ -1,0 +1,48 @@
+{
+  "product_name": "کیوسک پرداخت صورتحساب رستوران هتل فروشگاه با ماشین ATM با قابلیت SDK اندروید 11",
+  "order_code": "iranmobix-test-100001",
+  "number": 1,
+  "final_price": null,
+  "currency": "TOMAN",
+  "order_date": "1405/09/02",
+  "invoice": null,
+  "tab": "current",
+  "current_status": {
+    "code": "pending_review",
+    "title": "در انتظار بررسی کارشناس",
+    "message": "سفارش در انتظار بررسی و اعلام قیمت نهایی کارشناس است."
+  },
+  "expert_pricing_status": "pending_review",
+  "payment_status": "unpaid",
+  "payment_window": {
+    "expires_at": null,
+    "remaining_seconds": 0,
+    "status": "pending_review",
+    "can_continue_payment": false,
+    "message": "سفارش در انتظار بررسی و اعلام قیمت نهایی کارشناس است."
+  },
+  "next_action": {
+    "code": "view_order",
+    "label": "مشاهده سفارش",
+    "enabled": true,
+    "url": "/profile/orders/iranmobix-test-100001"
+  },
+  "products": [
+    {
+      "item_id": "archived-test-1",
+      "slug": "usw-hotel-restaurant-shop-cash-bill-payment-food-ordering-kiosk-with-atm-machine-sdk-enabled-android-11-10-1-touch-screen",
+      "title": "کیوسک پرداخت صورتحساب رستوران هتل فروشگاه با ماشین ATM با قابلیت SDK اندروید 11",
+      "image": null,
+      "quantity": 1,
+      "unit_price_toman": "408935752.5",
+      "total_price_toman": "408935752.5",
+      "shipping_method": "air_express"
+    }
+  ],
+  "assigned_sales_expert": {
+    "id": 1,
+    "name": "کارشناس نمونه",
+    "mobile": "09000000001"
+  },
+  "timeline": []
+}

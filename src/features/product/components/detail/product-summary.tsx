@@ -1,3 +1,4 @@
+import SellerName from "../seller-name";
 import type { ProductDetail } from "../../types/domain/product-detail.types";
 
 import ProductDetailSource from "./product-detail-source";
@@ -47,12 +48,7 @@ const ProductSummary = ({
             />
           </svg>
 
-          <span
-            dir="auto"
-            className="min-w-0 text-xs leading-5 break-words sm:text-sm"
-          >
-            {product.seller?.name || "—"}
-          </span>
+          <SellerName name={product.seller?.name || "?"} url={product.seller?.officialUrl} className="text-xs leading-5 break-words sm:text-sm" />
 
           <SellerBadges
             verified={product.seller?.trust.verified}

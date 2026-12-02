@@ -100,6 +100,7 @@ export type CartShippingOption = {
 };
 
 export interface ServerCart {
+  message?: string | null;
   shippingMethods?: CartShippingOption[];
   storefront?: boolean;
   paymentDetails?: CartPaymentDetails;

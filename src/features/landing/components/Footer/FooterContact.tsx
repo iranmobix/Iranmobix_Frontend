@@ -11,8 +11,8 @@ const contactItems = [
   {
     id: "phone",
     icon: littlePhone,
-    text: "۰۳۱-۳۶۶۳۷۶۳۴",
-    href: "tel:03136637634",
+    text: "۰۲۱۲۸۴۲۶۰۶۳",
+    href: "tel:02128426063",
   },
   {
     id: "address",
@@ -33,7 +33,7 @@ const FooterContact = ({ socialLinks = {} }: FooterContactProps) => {
   return (
     <section
       aria-labelledby="footer-contact-title"
-      className="flex w-full max-w-sm flex-col gap-5 lg:max-w-[314px]"
+      className="flex w-full max-w-sm flex-col gap-5 lg:w-max lg:max-w-none"
     >
       <h2
         id="footer-contact-title"

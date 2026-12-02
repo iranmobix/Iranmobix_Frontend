@@ -44,6 +44,7 @@ export function TrustedCustomersSlider() {
   return (
     <>
       <div
+        data-landing-motion="body"
         dir="rtl"
         role="region"
         aria-label="نظرات مشتریان"
@@ -61,7 +62,7 @@ export function TrustedCustomersSlider() {
           ))}
         </div>
       </div>
-      <div className="mx-auto hidden w-full max-w-[1440px] items-center gap-3 px-3 lg:flex lg:gap-6 lg:px-0">
+      <div data-landing-motion="body" className="mx-auto hidden w-full max-w-[1440px] items-center gap-3 px-3 lg:flex lg:gap-6 lg:px-0">
         <Button onClick={() => changeReview(-1)} aria-label="Previous review" className="hidden size-14 shrink-0 rounded-full p-4 lg:flex">
           <Image src={arrow} alt="Previous" width={56} height={56} priority />
         </Button>

@@ -7,7 +7,6 @@ import type { ProductListItemApi } from "@/features/product/types/api/product-li
 import type {
   CustomerCommentApi,
   PanelComment,
-  PanelCommentApi,
 } from "../types/panel-comment.types";
 import type {
   PanelTicket,
@@ -141,7 +140,7 @@ export function mapPanelOrder(response: PanelOrderApi): PanelOrder {
   };
 }
 
-const ORDER_VALUE_MISSING = "بدون مقدار از سمت بک‌اند";
+const ORDER_VALUE_MISSING = "در دسترس نیست";
 
 function nonEmpty(value: string | null | undefined) {
   return value?.trim() || null;
@@ -157,10 +156,12 @@ function getOrderTab(value: string) {
 
 export function mapCustomerOrder(response: CustomerOrderApi, index = 0): PanelOrder {
   const code = nonEmpty(response.order_code);
-  const lastStatus = nonEmpty(response.last_status);
+  const lastStatus = nonEmpty(response.current_status?.title) ?? nonEmpty(response.last_status);
   const statuses = response.order_status ?? [];
-  const activeIndex = statuses.findIndex((status) => status.active === true);
-  const tab = getOrderTab(lastStatus ?? "");
+  const matched = statuses.findIndex(status => status.title === lastStatus);
+  const activeIndex = matched >= 0 ? matched : statuses.map(status=>status.active === true).lastIndexOf(true);
+  const tab = ["current","delivered","canceled"].includes(response.tab ?? "")
+    ? response.tab as PanelOrder["tab"] : getOrderTab(lastStatus ?? "");
 
   return {
     id: code ?? `order-${index}`,
@@ -168,10 +169,25 @@ export function mapCustomerOrder(response: CustomerOrderApi, index = 0): PanelOr
     code: code ?? ORDER_VALUE_MISSING,
     quantity: response.number ?? null,
     amount: nonEmpty(response.final_price) ?? "",
-    currency: null,
+    currency: nonEmpty(response.currency),
     invoice: nonEmpty(response.invoice),
     tab,
-    statusLabel: lastStatus ?? ORDER_VALUE_MISSING,
+    statusLabel: lastStatus ?? "وضعیت سفارش در حال به‌روزرسانی است",
+    statusCode: nonEmpty(response.current_status?.code),
+    message: nonEmpty(response.current_status?.message),
+    reviewStatus: nonEmpty(response.expert_pricing_status),
+    paymentStatus: nonEmpty(response.payment_status),
+    paymentWindow: response.payment_window ? {
+      status: nonEmpty(response.payment_window.status),
+      canContinue: response.payment_window.can_continue_payment === true,
+      expiresAt: nonEmpty(response.payment_window.expires_at),
+      remainingSeconds: response.payment_window.remaining_seconds ?? null,
+      message: nonEmpty(response.payment_window.message),
+    } : null,
+    nextAction: response.next_action ? {
+      code: response.next_action.code, label: response.next_action.label,
+      enabled: response.next_action.enabled, url: nonEmpty(response.next_action.url),
+    } : null,
     orderedAt: nonEmpty(response.order_date),
     steps: statuses.map((status, index) => ({
       id: status.code || `status-${index}`,
@@ -180,13 +196,7 @@ export function mapCustomerOrder(response: CustomerOrderApi, index = 0): PanelOr
       state:
         index === activeIndex
           ? "current"
-          : activeIndex < 0
-            ? tab === "delivered" || tab === "canceled"
-              ? "completed"
-              : "upcoming"
-            : index < activeIndex
-              ? "completed"
-              : "upcoming",
+          : status.active === true ? "completed" : "upcoming",
       occurredAt: null,
     })),
   };
@@ -213,7 +223,7 @@ export function mapCustomerPayment(
     id: `${date ?? "payment"}-${time ?? index}-${index}`,
     amount: response.price?.trim() ?? "",
     currency: null,
-    methodLabel: response.payment_method?.trim() || "بدون مقدار از سمت بک‌اند",
+    methodLabel: response.payment_method?.trim() || "در دسترس نیست",
     paidAt: date,
     paidTime: time,
   };
@@ -279,7 +289,7 @@ export function mapPanelTicketMessage(
   };
 }
 
-const TICKET_VALUE_MISSING = "بدون مقدار از سمت بک‌اند";
+const TICKET_VALUE_MISSING = "در دسترس نیست";
 
 function ticketString(...values: unknown[]): string | null {
   for (const value of values) {
@@ -408,31 +418,17 @@ export function mapCustomerTicket(
   };
 }
 
-export function mapPanelComment(response: PanelCommentApi): PanelComment {
-  return {
-    id: response.id,
-    productTitle: response.product_title,
-    productImage: response.product_image,
-    body: response.body,
-    status: response.status,
-  };
-}
-
 export function mapCustomerComment(
   response: CustomerCommentApi,
   index = 0,
 ): PanelComment {
-  const rawStatus = response.status?.trim().toLocaleLowerCase() ?? "";
-  let status: PanelComment["status"] = null;
-  if (/approved|تایید|تأیید/.test(rawStatus)) status = "approved";
-  else if (/pending|انتظار|بررس/.test(rawStatus)) status = "pending";
-  else if (/reject|رد/.test(rawStatus)) status = "rejected";
   return {
     id: `comment-${index}`,
-    productTitle: response.product_name?.trim() || "بدون مقدار از سمت بک‌اند",
-    productImage: null,
-    body: response.comment?.trim() || "بدون مقدار از سمت بک‌اند",
-    status,
+    author: response.name,
+    date: response.date,
+    body: response.text,
+    status: response.verified ? "approved" : "unapproved",
+    answers: response.answer.map(answer => ({ ...answer })),
   };
 }
 
@@ -456,7 +452,7 @@ export function mapCustomerFavorite(response: ProductListItemApi): PanelFavorite
   return {
     id: product.slug,
     slug: product.slug,
-    title: product.title || "بدون مقدار از سمت بک‌اند",
+    title: product.title || "در دسترس نیست",
     image: product.image || null,
     sourceUrl: product.officialUrl || product.source.url,
     priceCny:
@@ -467,7 +463,7 @@ export function mapCustomerFavorite(response: ProductListItemApi): PanelFavorite
       product.price.amountIrr === null
         ? null
         : String(product.price.amountIrr / 10),
-    sellerName: product.seller?.name || "بدون مقدار از سمت بک‌اند",
+    sellerName: product.seller?.name || "در دسترس نیست",
     sellerVerified: Boolean(
       product.seller?.badges?.some((badge) => badge === "verified"),
     ),

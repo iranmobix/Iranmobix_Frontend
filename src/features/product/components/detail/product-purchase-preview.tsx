@@ -1,3 +1,4 @@
+import SellerName from "../seller-name";
 import Image from "next/image";
 import SellerBadges from "../seller-badges";
 import type { ProductDetailSeller } from "../../types/domain/product-detail-seller.types";
@@ -25,18 +26,16 @@ export default function ProductPurchasePreview({
             />
           </div>
         )}
-        <p dir="auto" className="min-w-0 text-xs leading-6 text-neutral-900">
+        <p dir="auto" className="text-desktop-label-l min-w-0 flex-1 text-right leading-6 text-neutral-900">
           {title}
         </p>
       </div>
       {seller && (
-        <div className="flex flex-wrap items-center gap-1 text-[10px] leading-5 text-neutral-500">
-          <span className="lg:text-label-md shrink-0 font-sans tracking-normal lg:text-neutral-900">
+        <div className="flex flex-wrap items-center gap-1 leading-5 text-neutral-800">
+          <span className="text-desktop-body-s shrink-0 text-neutral-800">
             فروشنده:
           </span>
-          <span dir="auto" className="text-primary-700 min-w-0 break-words">
-            {seller.name}
-          </span>
+          <SellerName name={seller.name} url={seller.officialUrl} className="text-desktop-label-m break-words" />
           <SellerBadges
             verified={seller.badges?.includes("verified")}
             selected={seller.badges?.includes("iranmobix")}

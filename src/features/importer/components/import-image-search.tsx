@@ -8,14 +8,12 @@ import {
   useState,
   type ReactElement,
 } from "react";
+import { getUserFacingError } from "@/shared/utils/user-facing-error";
+import { openImageSearchTab } from "../services/pending-image-search";
 import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
 import { Image as ImageIcon, LoaderCircle, X } from "lucide-react";
-import { useImportImage } from "../hooks/use-import-image";
-import { imageSearchResultsPath } from "../utils/image-search-navigation";
-import { runImportSearch } from "../services/import-search-navigation";
 import {
-  ProductImportError,
   validateImportImage,
 } from "../services/importer.service";
 
@@ -33,7 +31,7 @@ export function ImportImageSearch({ children }: { children: ReactElement }) {
   const titleId = useId();
   const descriptionId = useId();
   const router = useRouter();
-  const upload = useImportImage();
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -80,26 +78,20 @@ export function ImportImageSearch({ children }: { children: ReactElement }) {
     }
     const controller = new AbortController();
     request.current = controller;
+    setSaving(true);
     try {
-      await runImportSearch({
-        resultsPath: imageSearchResultsPath,
-        request: () =>
-          upload.mutateAsync({ image: file, signal: controller.signal }),
-        openTab: () => window.open("about:blank", "_blank"),
-        navigate: (path) => router.push(path),
-        signal: controller.signal,
-      });
-      if (!controller.signal.aborted) {
-        setOpen(false);
-      }
+      await openImageSearchTab(
+        { image: file },
+        () => window.open("about:blank", "_blank"),
+        (href) => router.push(href),
+        controller.signal,
+      );
+      if (!controller.signal.aborted) setOpen(false);
     } catch (error) {
       if (!controller.signal.aborted)
-        setError(
-          error instanceof ProductImportError
-            ? error.message
-            : "بارگذاری عکس ناموفق بود؛ دوباره تلاش کنید یا عکس دیگری انتخاب کنید.",
-        );
+        setError(getUserFacingError(error, "آماده‌سازی عکس ناموفق بود؛ دوباره تلاش کنید."));
     } finally {
+      setSaving(false);
       if (request.current === controller) request.current = null;
     }
   }
@@ -157,9 +149,9 @@ export function ImportImageSearch({ children }: { children: ReactElement }) {
           />
           <button
             type="button"
-            disabled={upload.isPending}
+            disabled={saving}
             aria-describedby={descriptionId}
-            aria-busy={upload.isPending}
+            aria-busy={saving}
             className={`focus-visible:ring-primary-300 flex min-h-[78px] w-full items-center justify-center gap-3 rounded-2xl border border-dashed border-[#bdb2ed] px-3 py-3 text-xs leading-6 focus-visible:ring-2 ${dragging ? "bg-primary-50" : "bg-white"}`}
             onClick={() => input.current?.click()}
             onDragEnter={(event) => {
@@ -187,7 +179,7 @@ export function ImportImageSearch({ children }: { children: ReactElement }) {
               if (file) selectImage(file);
             }}
           >
-            {upload.isPending ? (
+            {saving ? (
               <span role="status" className="flex flex-col items-center gap-1">
                 <LoaderCircle
                   aria-hidden="true"
@@ -223,7 +215,7 @@ export function ImportImageSearch({ children }: { children: ReactElement }) {
               </>
             )}
           </button>
-          {selectedImage && !upload.isPending && (
+          {selectedImage && !saving && (
             <button
               type="button"
               className="mt-2 w-full rounded-lg bg-primary-500 px-3 py-2 text-xs text-white focus-visible:ring-2 focus-visible:ring-primary-300"

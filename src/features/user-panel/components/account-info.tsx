@@ -78,8 +78,8 @@ export default function AccountInfo({ account, onEdit, onAvatar }: Props) {
   const backendValue = (value: string | null | undefined, apiKey?: string) => {
     if (account.profileSource !== "backend") return value || "—";
     if (!apiKey || account.backendMissingFields?.includes(apiKey))
-      return "از بک‌اند ارسال نشده";
-    return value?.trim() ? value : "از بک‌اند مقدار ندارد";
+      return "ثبت نشده";
+    return value?.trim() ? value : "ثبت نشده";
   };
   return (
     <>
@@ -163,7 +163,7 @@ export default function AccountInfo({ account, onEdit, onAvatar }: Props) {
               className={`rounded px-2 py-0.5 text-[10px] ${account.identityVerified ? "bg-success/10 text-success" : "bg-primary-50 text-primary-700"}`}
             >
               {account.profileSource === "backend"
-                ? "وضعیت تأیید از بک‌اند ارسال نشده"
+                ? "وضعیت تأیید مشخص نیست"
                 : account.identityVerified
                   ? "تأیید شده"
                   : "تأیید نشده"}

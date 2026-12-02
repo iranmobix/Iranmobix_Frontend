@@ -1,4 +1,6 @@
 "use client";
+import { cn } from "@/lib/utils";
+import check from "../assets/icon=check.svg";
 import { useId } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -15,7 +17,7 @@ export default function AddToCartButton({
   const action = useAddToCart();
   const messageId = useId();
   return (
-    <div className={className}>
+    <div className={cn(className, action.isSuccess && "h-auto")}>
       <Button
         type="button"
         disabled={disabled || action.isBusy}
@@ -38,11 +40,19 @@ export default function AddToCartButton({
           </p>
         )}
         {action.isSuccess && (
-          <p role="status" className="text-success">
-            کالا به سبد اضافه شد.{" "}
-            <Link href="/cart" className="underline">
-              مشاهده سبد خرید
-            </Link>
+          <p role="status" aria-live="polite" className="text-success flex items-center gap-1">
+            <span>
+              محصول به{" "}
+              <Link href="/cart" className="underline underline-offset-4 focus-visible:outline-current">
+                سبد خرید
+              </Link>{" "}
+              اضافه شد.
+            </span>
+            <span
+              aria-hidden="true"
+              className="size-4 shrink-0 bg-current [mask-repeat:no-repeat] [mask-position:center] [mask-size:contain]"
+              style={{ maskImage: `url("${check.src}")`, WebkitMaskImage: `url("${check.src}")` }}
+            />
           </p>
         )}
       </div>

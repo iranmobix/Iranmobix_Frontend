@@ -3,7 +3,7 @@ import group from "../../assets/Group.svg";
 
 export function TrustedCustomersHeader() {
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-4 lg:mx-[118px] lg:flex-row lg:justify-between lg:px-12">
+    <div data-landing-motion="intro" className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-4 lg:mx-[118px] lg:flex-row lg:justify-between lg:px-12">
       <div className="flex flex-col justify-between gap-3 lg:mt-[95.25px] lg:gap-0">
         <h2 className="text-mobile-h5 text-neutral-1000 lg:text-heading-md pt-1 lg:pt-4 lg:font-semibold lg:text-neutral-900">
           <bdi dir="ltr" className="text-primary-300">

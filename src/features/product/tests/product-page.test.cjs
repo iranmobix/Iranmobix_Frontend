@@ -26,6 +26,12 @@ function harness(overrides = {}) {
     const localRequire = (name) =>
       Object.hasOwn(overrides, name)
         ? overrides[name]
+        : name.endsWith("import-auth-boundary")
+          ? { default: "mock-auth-boundary" }
+        : name === "@/features/auth/utils/token-storage"
+          ? { tokenStorage: { getAccessToken: () => "test-access" } }
+        : name.endsWith("product-display-currency")
+          ? { useProductDisplayCurrency: () => ({ currency: "source", liveConversion: false }), ProductDetailCurrencyProvider: ({ children }) => React.createElement(React.Fragment, null, children) }
         : name.endsWith("product-detail-loading-indicator") || name.endsWith("product-details-error")
           ? { default: name.split("/").at(-1) }
         : name.endsWith("product-search-failure-animation")
@@ -391,14 +397,14 @@ test("discovery suggestions keep their skeleton between requests until cards, ex
   }
   const enriching = render({more:false,waiting:true});
   assert.match(enriching,/skeleton/);
-  assert.doesNotMatch(enriching,/هنوز محصول پیشنهادی/);
+  assert.doesNotMatch(enriching,/محصول پیشنهادی دیگری برای نمایش وجود ندارد/);
   const loaded = render({suggested:[product(2)]});
   assert.match(loaded,/Product 2/);
   assert.doesNotMatch(loaded,/skeleton/);
   const refreshing = render({fetching:true,suggested:[product(2)]});
   assert.match(refreshing,/Product 2/);
   assert.doesNotMatch(refreshing,/skeleton/);
-  assert.match(render({more:false}),/هنوز محصول پیشنهادی/);
+  assert.ok(render({more:false}).includes("محصول پیشنهادی دیگری برای نمایش وجود ندارد"));
   assert.doesNotMatch(render({more:false}),/skeleton/);
   assert.match(render({error:true}),/تلاش دوباره/);
   assert.doesNotMatch(render({error:true}),/skeleton/);
@@ -448,7 +454,7 @@ test("independent import page renders partial data and keeps it visible on polli
    '@/features/product/components/detail/product-detail-skeleton':{default:'mock-detail-skeleton'},
    '@/features/product/components/detail/product-details-error':{default:'mock-detail-error'},
   });
-  const Page=h.load('../importer/components/single-product-import-page').default;
+  const Page=h.load('../importer/components/single-product-import-page').SingleProductImportContent;
   const element=Page({url:'https://example.com',jobId:2768});
   assert.equal(element.type,state==='loading'?'mock-detail-skeleton':state==='empty-error'?'mock-detail-error':'mock-import-view');
   if(state==='partial-error') assert.equal(element.props.notice,'Network error');
@@ -696,7 +702,7 @@ test('prohibited import always shows an explanation without retry even if older 
   '@/features/product/components/detail/product-detail-skeleton':{default:'mock-skeleton'},
   '../../product/components/detail/marketplace-product-details-view':{default:'mock-view'},
  });
- const Page=h.load('../importer/components/single-product-import-page').default;
+ const Page=h.load('../importer/components/single-product-import-page').SingleProductImportContent;
  const view=Page({jobId:3080});assert.equal(view.type,'mock-error');assert.equal(view.props.onRetry,undefined);assert.match(view.props.title,/قابل نمایش نیست/);
  const ErrorView=harness({'@/components/ui/button':{Button:props=>React.createElement('button',props)}}).load('components/detail/product-details-error').default;
  const html=renderToStaticMarkup(React.createElement(ErrorView,{message:'این محصول مجاز نیست',title:'این محصول قابل نمایش نیست',onBack:()=>{},isRetrying:false}));
@@ -783,7 +789,7 @@ test('quantity input can be cleared, accepts Persian digits and clamps incomplet
  input().props.onChange({target:{value:''}});input().props.onBlur();assert.equal(input().props.value,'99');assert.equal(editing,false);
 });
 
-test('shipping tabs show their own breakdown and use the assigned expert instead of a fixed telephone',()=>{
+test('shipping tabs keep their breakdown and express explains preliminary pricing',()=>{
  let selected='ground';
  const h=harness({react:{...React,useId:()=>'shipping',useState:()=>[selected,value=>{selected=value;}]}});
  const Panel=h.load('components/detail/product-purchase-panel').default;
@@ -794,7 +800,7 @@ test('shipping tabs show their own breakdown and use the assigned expert instead
  for(let i=1;i<labels.length;i++)assert.ok(html.indexOf(labels[i-1])<html.indexOf(labels[i]));
  view.props.children[0].props.children[1].props.children[0].props.children[0].props.onChange();
  html=renderToStaticMarkup(render());assert.doesNotMatch(html,/۱۲۴/);assert.match(html,/— تومان/);
- selected='express';html=renderToStaticMarkup(render());assert.match(html,/tel:09134464043/);assert.match(html,/فرنوش شفیعی/);assert.doesNotMatch(html,/03136637634/);assert.match(html,/inert=""/);
+ selected='express';html=renderToStaticMarkup(render());assert.ok(html.includes('پس از ثبت اولیه سفارش'));assert.doesNotMatch(html,/href="(?:tel:|https:\/\/(?:wa\.me|t\.me))/);assert.match(html,/inert=""/);
 });
 test('expert messaging links preserve the recipient and prefill the current product and quantity safely',()=>{
  const {buildProductInquiryMessage:message,buildExpertChatLink:link}=harness().load('utils/product-expert-chat');
@@ -810,21 +816,21 @@ test('expert messaging links preserve the recipient and prefill the current prod
  assert.match(message({quantity:2}),/تعداد: ۲ عدد/);
 });
 
-test('shipping response retains the expert social URLs and the air tab renders the three Figma contact icons',async()=>{
+test('shipping response retains expert data while express renders the preliminary-order notice',async()=>{
  const expert={id:1,name:'فرنوش شفیعی',mobile:'09134464043',email:'Farnooshshafiei899@gmail.com',whatsapp_url:'https://wa.me/989134464043',telegram_url:'https://t.me/hamkar_city'};
  const service=harness({'@/shared/api':{httpGet:async()=>({currency:'TOMAN',land:null,sea:null,air:{assigned_sales_expert:expert}})}}).load('services/product-shipping-cost');
  const shipping=await service.productShippingCostOptions('camera',1).queryFn({signal:new AbortController().signal});
  assert.equal(shipping.air.assigned_sales_expert.whatsapp_url,expert.whatsapp_url);assert.equal(shipping.air.assigned_sales_expert.telegram_url,expert.telegram_url);
  const Panel=harness({react:{...React,useId:()=>'expert',useState:()=>['express',()=>{}]}}).load('components/detail/product-purchase-panel').default;
  const html=renderToStaticMarkup(Panel({quantity:null,submit:null,shipping,inquiry:{title:'دوربین',code:'IRM-123',quantity:5,sourceUrl:'https://example.com/item'}}));
- assert.match(html,/tel:09134464043/);assert.doesNotMatch(html,/mailto:|Farnooshshafiei899@gmail.com/);assert.match(html,/https:\/\/wa.me\/989134464043\?text=/);assert.match(html,/https:\/\/t.me\/hamkar_city\?text=/);assert.match(html,/فرنوش شفیعی/);
+ assert.ok(html.includes('پس از ثبت اولیه سفارش'));assert.doesNotMatch(html,/href="(?:tel:|mailto:|https:\/\/(?:wa\.me|t\.me))/);
 });
-test('air purchase layout shares the card height and keeps its commercial quantity and express contacts',()=>{
+test('air purchase layout keeps quantity controls and explains express pricing',()=>{
  const Panel=harness({react:{...React,useId:()=>'shipping',useState:()=>['express',()=>{}]}}).load('components/detail/product-purchase-panel').default;
  const view=Panel({quantity:React.createElement('span',null,'QUANTITY_FIELD'),notice:'FORM_NOTICE',submit:React.createElement('button',{disabled:true},'افزودن به سبد خرید'),shipping:{currency:'TOMAN',air:{assigned_sales_expert:{name:'Expert',mobile:'09134464043',whatsapp_url:'https://wa.me/989134464043',telegram_url:'https://t.me/hamkar_city'}}}});
  const html=renderToStaticMarkup(view);
- assert.match(html,/جهت استعلام هزینه‌های ارسال و خدمات با کارشناسان ما تماس بگیرید/);
- assert.equal((html.match(/<a\b/g)||[]).length,3);assert.match(html,/invisible/);assert.match(html,/pointer-events-none/);assert.match(html,/aria-hidden="true" inert=""/);
+ assert.ok(html.includes('متغیر بودن هزینه‌های تحویل کالا'));assert.ok(html.includes('پس از ثبت اولیه سفارش'));assert.match(html,/QUANTITY_FIELD/);
+ assert.equal((html.match(/<a\b/g)||[]).length,0);assert.match(html,/invisible/);assert.match(html,/pointer-events-none/);assert.match(html,/aria-hidden="true" inert=""/);
  assert.doesNotMatch(html,/min-h-\[520px\]|min-h-\[580px\]/);assert.match(html,/col-start-1 row-start-1/);assert.match(html,/<button[^>]*disabled=""/);
 });
 test('new air contract maps commercial total and nested express expert to their own sections',async()=>{
@@ -837,8 +843,8 @@ test('new air contract maps commercial total and nested express expert to their 
  const tree=Panel({quantity:React.createElement('input',{'aria-label':'تعداد تجاری'}),submit:null,shipping});
  const html=renderToStaticMarkup(tree);
  assert.match(html,/ارسال هوایی تجاری/);assert.match(html,/ارسال هوایی اکسپرس/);assert.match(html,/۱٬۵۵۸٬۹۸۴/);assert.match(html,/۴٬۲۱۹٬۹۹۵/);
- assert.match(html,/tel:09133777103/);assert.match(html,/wa.me\/989133777103/);assert.doesNotMatch(html,/hamkar_city|09134464043/);
- assert.equal((html.match(/aria-label="تعداد تجاری"/g)||[]).length,1);
+ assert.ok(html.includes('پس از ثبت اولیه سفارش'));assert.doesNotMatch(html,/tel:|wa.me|hamkar_city|09134464043/);
+ assert.equal((html.match(/aria-label="تعداد تجاری"/g)||[]).length,2);
  const airSection=tree.props.children[1].props.children[1].props.children[1];
  assert.equal(airSection.props.children[1].props.children[1].props.children.type,'input');
 });
@@ -853,6 +859,7 @@ test('air modes open only one section and preserve the existing quantity when sw
  air.props.children[2].props.children[0].props.children[0].props.onChange();
  air=render();commercial=air.props.children[1];express=air.props.children[2].props.children[1];
  assert.equal(commercial.props.hidden,true);assert.equal(express.props.hidden,false);
+ assert.equal(express.props.children[1].props.children,quantity);
  air.props.children[0].props.children[0].props.onChange();air=render();
  assert.equal(air.props.children[1].props.hidden,false);assert.equal(air.props.children[2].props.children[1].props.hidden,true);
  assert.equal(air.props.children[1].props.children[1].props.children,quantity);
@@ -1136,7 +1143,7 @@ test("mobile purchase opens its sheet without submitting and keeps only the sele
     assert.equal(sections.filter(section=>Boolean(section.props.children[1])).length,1);
     assert.equal(sections.find(section=>section.key===method).props.children[0].props.children[0].props.checked,true);
     const html=renderToStaticMarkup(m.render());
-    assert.equal((html.match(/data-quantity/g)||[]).length,method === "air_express" ? 0 : 1);
+    assert.equal((html.match(/data-quantity/g)||[]).length,1);
   }
   m.parts().content.props.children[4].props.children.props.onClick();
   assert.equal(m.addCalls(),1);
@@ -1145,14 +1152,14 @@ test("mobile purchase opens its sheet without submitting and keeps only the sele
   assert.equal(m.resetCalls(),5);
 });
 
-test("mobile air express uses real expert contacts and quote-only delivery instead of a fabricated total",()=>{
+test("mobile air express shows preliminary pricing guidance, quantity and quote-only delivery",()=>{
   const m=mobilePurchaseHarness();
   m.parts().sections.find(section=>section.key==="air_express").props.children[0].props.children[0].props.onChange();
   const html=renderToStaticMarkup(m.render());
   assert.ok(html.includes("نیاز به استعلام"));
-  assert.ok(html.includes("tel:09134464043"));
-  assert.ok(html.includes("https://wa.me/989134464043"));
-  assert.ok(html.includes("https://t.me/expert"));
+  assert.ok(html.includes("پس از ثبت اولیه سفارش"));
+  assert.equal((html.match(/data-quantity/g)||[]).length,1);
+  assert.doesNotMatch(html,/tel:|wa.me|t.me\/expert/);
   const disabled=m.render({canOpen:false}).props.children[0].props.children.props.children[1].props.children;
   assert.equal(disabled.props.disabled,true);
 });
@@ -1264,30 +1271,26 @@ test("commercial_air is authoritative for China and Iran prices, including null 
   assert.equal(resolve(shipping).total, 0);
 });
 
-test("text and category submissions use discover and keep the original input in the results tab", async () => {
+test("text, category and seller submissions open their destination tab before any POST", async () => {
   for (const input of ["wireless headphones", "https://www.alibaba.com/catalog/headphones.html", "https://supplier.en.alibaba.com/"]) {
-    const requests = [], errors = [], calls = [];
+    const errors = [], opens = [];
     let stateIndex = 0;
     const service = harness({"@/shared/api": {}}).load("../importer/services/importer.service");
     const h = harness({
       react: {...React, useRef: () => ({current:false}), useState: () => [stateIndex++ === 0 ? input : "", value => errors.push(value)]},
-      "next/navigation": {useRouter: () => ({push: () => {}})},
       "next/image": {default:"mock-image"}, "radix-ui": {Popover:{Trigger:"mock-trigger"}},
       "./import-image-search": {ImportImageSearch:"mock-image-search"}, "@/components/ui/input": {Input:"mock-input"},
       "@/features/header/assets/search.svg": {}, "@/features/header/assets/camera.svg": {},
-      "../services/importer.service": {...service, importerService:{discover: payload => {requests.push(payload); return Promise.resolve({job_id:10801});}}},
-      "../services/import-search-navigation": {runImportSearch: async options => {calls.push(options); await options.request();}},
+      "../services/importer.service": {...service, importerService:{discover: () => assert.fail("POST belongs to destination")}},
       "@/shared/api": {},
-      window: {open: () => assert.fail("only the navigation helper opens discovery tabs")},
+      window: {open: (href,target) => {const tab={opener:{}};opens.push({href,target,tab});return tab;}},
     });
     const Header = h.load("../importer/components/import-header-input").default;
-    const form = Header({}).props.children[0].props.children;
-    await form.props.onSubmit({preventDefault(){}});
-    assert.deepEqual(JSON.parse(JSON.stringify(requests)), [{input}]);
-    const route = new URL(calls[0].resultsPath(10801), "https://front.test");
-    assert.equal(route.pathname, "/products");
-    assert.equal(route.searchParams.get("search_job"), "10801");
-    assert.equal(route.searchParams.get("search_input"), input);
+    await Header({}).props.children[0].props.children.props.onSubmit({preventDefault(){}});
+    assert.equal(opens.length,1);assert.equal(opens[0].target,"_blank");assert.equal(opens[0].tab.opener,null);
+    const route = new URL(opens[0].href, "https://front.test");
+    assert.equal(route.pathname, "/imports/search");
+    assert.equal(route.searchParams.get("input"), input);
     assert.equal(errors.some(value => typeof value === "string" && value.trim()), false);
   }
 });
@@ -1332,5 +1335,73 @@ test("discovery filtering and reset retain both the job and its original input",
     const params=new URL(url,"https://front.test").searchParams;
     assert.equal(params.get("search_job"),"10801");
     assert.equal(params.get("search_input"),"headphones");
+  }
+});
+
+test("detail prices retain backend Toman initially and convert from unchanged CNY after selection", () => {
+  const rates = { cny_toman: 8000, usd_toman: 80000, aed_toman: 20000 };
+  const state = { currency: "source", liveConversion: false, rates };
+  const h = harness({
+    "../components/product-display-currency": { useProductDisplayCurrency: () => state },
+  });
+  const convert = h.load("hooks/use-detail-display-price").useDetailDisplayPrice();
+  assert.equal(convert(100, "CNY", 123).toman, 123);
+  assert.equal(convert(100, "CNY", 123).amount, 100);
+  state.currency = "USD"; state.liveConversion = true;
+  const dollars = h.load("hooks/use-detail-display-price").useDetailDisplayPrice();
+  assert.equal(dollars(100, "CNY", 123).amount, 10);
+  assert.equal(dollars(100, "CNY", 123).toman, 800000);
+  state.currency = "AED";
+  const dirhams = h.load("hooks/use-detail-display-price").useDetailDisplayPrice();
+  assert.equal(dirhams(100, "CNY", 123).amount, 40);
+  assert.equal(dirhams(0, "CNY", 123).toman, 0);
+  state.currency = "source";
+  assert.equal(h.load("hooks/use-detail-display-price").useDetailDisplayPrice()(100, "CNY", 123).amount, 100);
+});
+
+test("seller names link only to valid seller URLs and retain neutral styling", () => {
+  const SellerName = harness().load("components/seller-name").default;
+  const linked = renderToStaticMarkup(React.createElement(SellerName, { name: "Supplier", url: "https://supplier.en.alibaba.com/" }));
+  assert.match(linked, /href="https:\/\/supplier.en.alibaba.com\/"/);
+  assert.match(linked, /target="_blank"/);
+  assert.match(linked, /text-neutral-800/);
+  for (const url of [undefined, "", "javascript:alert(1)", "not a URL"]) {
+    const html = renderToStaticMarkup(React.createElement(SellerName, { name: "Supplier", url }));
+    assert.doesNotMatch(html, /<a[ >]/);
+    assert.match(html, /Supplier/);
+  }
+});
+test("compact catalog cards preserve the separate backend seller URL", () => {
+  const mapped = harness().load("mappers/storefront-card.mapper").mapStorefrontCard({
+    slug: "test-card",
+    en_title: "Product",
+    seller_name: "Supplier",
+    seller_url: "https://supplier.en.alibaba.com/",
+    source_url: "https://www.alibaba.com/product-detail/test_123.html",
+    price_in_china_cny: "10",
+    price_in_china_toman: "100"
+  });
+  assert.equal(mapped.seller.officialUrl, "https://supplier.en.alibaba.com/");
+  assert.notEqual(mapped.seller.officialUrl, mapped.officialUrl);
+});
+
+test("shipping message replaces unavailable freight and delivery amounts without hiding valid zero", async () => {
+  const message = "وزن و ابعاد این محصول در سایت مرجع یافت نشد جهت استعلام هزینه های ارسال و خدمات با کارشناسان ما تماس بگیرید";
+  const response = {currency: "TOMAN", message, land: {china_total_yuan: "24.52", china_total_toman: "1102000"}, sea: {china_total_yuan: "24.52", china_total_toman: "1102000"}, commercial_air: {china_total_yuan: "24.52", china_total_toman: "1102000"}};
+  const service = harness({"@/shared/api": {httpGet: async () => response}}).load("services/product-shipping-cost");
+  const shipping = await service.productShippingCostOptions("camera", 1).queryFn({signal: new AbortController().signal});
+  assert.equal(shipping.message, message);
+  assert.equal(shipping.land.total_toman, null);
+  const Amount = harness().load("components/detail/product-purchase-panel").ShippingAmount;
+  const render = props => renderToStaticMarkup(React.createElement(Amount, {placeholder: null, unavailableMessage: message, ...props}));
+  assert.ok(render({amount: null}).includes(message));
+  assert.ok(!render({amount: 0}).includes(message));
+  assert.ok(!render({amount: 100}).includes(message));
+  assert.ok(!render({amount: null, placeholder: React.createElement("span", null, "loading")}).includes(message));
+  assert.ok(render({amount: null, unavailableMessage: ""}).includes("—"));
+  for (const shippingMethod of ["ground", "sea", "commercial_air"]) {
+    const mobile = mobilePurchaseHarness();
+    const html = renderToStaticMarkup(mobile.render({shipping, shippingMethod}));
+    assert.ok(html.includes(message));
   }
 });

@@ -1,4 +1,6 @@
 "use client";
+import { getUserFacingError } from "@/shared/utils/user-facing-error";
+import type { OrderTrackingNotice } from "@/shared/utils/order-tracking";
 import PageLoading from "@/shared/components/page-loading";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
@@ -22,12 +24,15 @@ const tabs = [
     emptyMessage: "تاکنون موردی وجود نداشته است.",
   },
 ] as const;
-export default function PanelOrders() {
-  const [activeTab, setActiveTab] = useState<PanelOrderTab>("current");
+export default function PanelOrders({ initialOrderCode, paymentResult }: {
+  initialOrderCode?: string; paymentResult?: OrderTrackingNotice;
+} = {}) {
+  const [chosenTab, setActiveTab] = useState<PanelOrderTab | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const ordersQuery = usePanelOrders();
   const orders = ordersQuery.data ?? [];
+  const activeTab = chosenTab ?? orders.find(order => order.code === initialOrderCode)?.tab ?? "current";
   const query = latinDigits(search).trim().toLocaleLowerCase();
   const filteredOrders = orders.filter(
     (order) =>
@@ -63,6 +68,10 @@ export default function PanelOrders() {
       }
       aria-labelledby={id + "-heading"}
     >
+      {initialOrderCode && paymentResult && <div role="status" className="mb-5 rounded-xl border border-primary-100 bg-primary-50 p-4 text-mobile-body-s leading-7 text-neutral-900 lg:text-desktop-body-s">
+        <p>وضعیت پرداخت و مراحل بعدی سفارش <bdi>{initialOrderCode}</bdi> را از همین بخش پیگیری کنید.</p>
+        {paymentResult === "receipt" && <p className="mt-2 text-neutral-800">ارسال رسید به معنی تأیید پرداخت نیست؛ نتیجه بررسی کارشناس در وضعیت سفارش نمایش داده می‌شود.</p>}
+      </div>}
       <header className="flex items-center justify-between gap-3">
         <h1
           id={id + "-heading"}
@@ -165,13 +174,13 @@ export default function PanelOrders() {
             role="alert"
             className="flex min-h-64 flex-col items-center justify-center gap-4 text-sm"
           >
-            <p>دریافت سفارشات ناموفق بود.</p>
+            <p>{getUserFacingError(ordersQuery.error,"دریافت سفارشات ناموفق بود.")}</p>
             <Button onClick={() => void ordersQuery.refetch()}>
               تلاش مجدد
             </Button>
           </div>
         ) : filteredOrders.length ? (
-          <PanelOrdersList key={activeTab} orders={filteredOrders} />
+          <PanelOrdersList key={activeTab} orders={filteredOrders} sessionId={ordersQuery.sessionId} initialOrderCode={initialOrderCode} />
         ) : (
           <div className="flex min-h-[360px] flex-col items-center justify-center gap-4 py-14">
             <Image

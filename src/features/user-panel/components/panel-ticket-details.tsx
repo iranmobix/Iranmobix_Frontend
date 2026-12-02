@@ -58,7 +58,7 @@ export default function PanelTicketDetails({
               {formatPanelDate(ticket.createdAt)}
             </time>
           ) : (
-            ticket.createdAt || "بدون مقدار از سمت بک‌اند"
+            ticket.createdAt || "در دسترس نیست"
           )}
         </p>
         <p>
@@ -133,7 +133,7 @@ export default function PanelTicketDetails({
                   </time>
                 ) : (
                   <span className="mr-auto text-neutral-600">
-                    بدون مقدار از سمت بک‌اند
+                    در دسترس نیست
                   </span>
                 )}
               </header>

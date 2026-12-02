@@ -3,8 +3,8 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');const ts=require('typescript');
 function harness(overrides={}){const calls=[];const cache=new Map();let response;const base=path.resolve(__dirname,'..');
  function load(file){const f=path.resolve(base,file)+'.ts';if(cache.has(f))return cache.get(f);const module={exports:{}};cache.set(f,module.exports);const code=ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
- const req=name=>Object.hasOwn(overrides,name)?overrides[name]:name==='@/shared/api'?{httpPost:async(url,body,config)=>{calls.push({url,body,config});return response;},httpGet:async(url,config)=>{calls.push({url,config});return response;}}:name.startsWith('.')?load(path.relative(base,path.resolve(path.dirname(f),name))):require(name);
- vm.runInNewContext(code,{require:req,module,exports:module.exports,URL,URLSearchParams,FormData,setTimeout:overrides.setTimeout??setTimeout,clearTimeout});cache.set(f,module.exports);return module.exports;}
+ const req=name=>Object.hasOwn(overrides,name)?overrides[name]:name.endsWith("import-auth-boundary")?{useImportLogin:()=>()=>calls.push({login:true})}:name==="@/features/auth/utils/token-storage"?{tokenStorage:{getAccessToken:()=>"test-access"}}:name==="@/features/auth/hooks/use-access-token"?{useAccessToken:()=>"test-access"}:name==="@/shared/utils/user-facing-error"?{getUserFacingError:(_error,fallback)=>fallback}:name==='@/shared/api'?{httpPost:async(url,body,config)=>{calls.push({url,body,config});return response;},httpGet:async(url,config)=>{calls.push({url,config});return response;}}:name.startsWith('.')?load(path.relative(base,path.resolve(path.dirname(f),name))):require(name);
+ vm.runInNewContext(code,{require:req,module,exports:module.exports,URL,URLSearchParams,FormData,crypto:require("node:crypto").webcrypto,setTimeout:overrides.setTimeout??setTimeout,clearTimeout});cache.set(f,module.exports);return module.exports;}
  return {load,calls,setResponse:r=>response=r};}
 const accepted={job_id:4207,status:'pending',status_url:'/api/products/jobs/4207/',next_poll_after_seconds:2,import_type:'product',result_mode:'list',ready_for_frontend:false};
 test('text, URL and image searches share new-tab results navigation with original context',async()=>{
@@ -357,7 +357,7 @@ test('single-product import honors the backend poll delay and stops at zero or f
  const ready={...response,status:'done',next_poll_after_seconds:0,product:{slug:'محصول'}};
  assert.equal(interval(ready),false);assert.equal(service.isSingleProductImportSettled(ready),true);
  assert.equal(interval({...response,status:'failed',error:'scraping failed'}),false);
- assert.equal(service.getSingleProductImportError({...response,next_poll_after_seconds:0}).includes('بک'),true);
+ assert.equal(service.getSingleProductImportError({...response,next_poll_after_seconds:0}).includes('اطلاعات این محصول فعلاً در دسترس نیست'),true);
  assert.equal(service.getSingleProductImportError({...ready,error:'failed'}),'failed');
  assert.equal(options.refetchInterval({state:{status:'error',data:response}}),false);
  assert.equal(options.initialData.job_id,2066);
@@ -765,4 +765,198 @@ test("text discovery polls compact jobs then reuses storefront cards without ima
   assert.equal(mapped.price.finalPriceIranToman, null);
   assert.equal(h.calls.length, 2);
   assert.ok(h.calls.every(call => call.url === "/api/products/jobs/10801/"));
+});
+
+test('direct import requires an access token, while job polling remains public',async()=>{
+ const h=harness({"@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>null}}});
+ const service=h.load("services/single-product-import");
+ await assert.rejects(service.singleProductImportStartOptions("https://www.alibaba.com/product-detail/item.html").queryFn(),error=>service.isImportLoginRequired(error));
+ assert.equal(h.calls.length,0);
+ h.setResponse({job_id:42,status:"processing",next_poll_after_seconds:2,product:null});
+ await service.singleProductImportStatusOptions(42).queryFn({});
+ assert.equal(h.calls[0].config.headers.Authorization,false);
+ assert.equal(h.calls[0].config.withCredentials,false);
+ const loggedIn=harness();loggedIn.setResponse({job_id:42,status:"pending",next_poll_after_seconds:2});
+ await loggedIn.load("services/single-product-import").singleProductImportStartOptions("https://www.alibaba.com/product-detail/item.html").queryFn();
+ assert.equal(loggedIn.calls[0].config.headers.Authorization,"Bearer test-access");
+ assert.deepEqual(Object.keys(loggedIn.calls[0].body),["url"]);
+});
+
+test('single imports request inline login for guests or 401, while public jobs and 503 stay on the page',()=>{
+ for(const scenario of ["guest","401","503","public"]){
+ const effects=[],destinations=[],options=[];let queries=0;
+ const access=scenario==="guest"||scenario==="public"?null:"test-access";
+ const h=harness({
+ "@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>access}},
+ "@/features/auth/hooks/use-access-token":{useAccessToken:()=>access},
+ react:{useEffect:fn=>effects.push(fn)},
+ "next/navigation":{useRouter:()=>({replace:path=>destinations.push(path)})},
+ "@tanstack/react-query":{queryOptions:v=>v,useQuery:option=>{options.push(option);return ++queries===1?{isError:["401","503"].includes(scenario),error:{response:{status:Number(scenario)}},isFetching:false}:{isError:false,isFetching:false};}},
+ });
+ h.load("hooks/use-single-product-import").useSingleProductImport("https://www.alibaba.com/product-detail/item.html",scenario==="public"?42:undefined);
+ effects.forEach(fn=>fn());
+ assert.equal(h.calls.filter(call=>call.login).length,["guest","401"].includes(scenario)?1:0);
+ assert.equal(destinations.length,0);
+ assert.equal(options[0].retry,false);
+ assert.equal(options[1].enabled,scenario==="public");
+ }
+});
+
+test('discovery POST requires access, keeps input-only body, and jobs polling remains public',async()=>{
+ const guest=harness({"@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>null}}});
+ await assert.rejects(guest.load("services/importer.service").importerService.discover({input:"wireless headphones"}),error=>error.name==="ImportLoginRequiredError");
+ assert.equal(guest.calls.length,0);
+ const h=harness();h.setResponse({...accepted,import_type:"search"});
+ const controller=new AbortController();
+ await h.load("services/importer.service").importerService.discover({input:"wireless headphones"},controller.signal);
+ assert.equal(h.calls[0].config.headers.Authorization,"Bearer test-access");
+ assert.equal(h.calls[0].config.signal,controller.signal);
+ assert.deepEqual(JSON.parse(JSON.stringify(h.calls[0].body)),{input:"wireless headphones"});
+ guest.setResponse({status:"pending",next_poll_after_seconds:3,ready_for_frontend:false,results:[]});
+ await guest.load("services/importer.service").importerService.getJobStatus("42",undefined,"search");
+ assert.equal(guest.calls[0].config.headers.Authorization,false);
+ assert.equal(guest.calls[0].config.withCredentials,false);
+});
+
+test('discovery resume keeps Persian text and category or seller URLs through login and results navigation',()=>{
+ for(const input of ["هدفون بی سیم","https://www.alibaba.com/Products/headphones.html?x=1","https://supplier.en.alibaba.com/"]){
+ const paths=harness().load("utils/discovery-start-path");
+ const destination=new URL(paths.discoveryStartPath(input),"https://front.test");
+ assert.equal(destination.pathname,"/imports/search");
+ assert.equal(destination.searchParams.get("input"),input);
+ const results=new URL(paths.discoveryResultsPath(42,input),"https://front.test");
+ assert.equal(results.pathname,"/products");
+ assert.equal(results.searchParams.get("search_job"),"42");
+ assert.equal(results.searchParams.get("search_input"),input);
+ }
+});
+
+test('discovery resume gates POST, handles rejected login and leaves 503 for manual retry',()=>{
+ for(const scenario of ["guest","authenticated","401","503","accepted"]){
+ const effects=[],destinations=[],options=[];
+ const access=scenario==="guest"?null:"test-access";
+ const data=scenario==="accepted"?{job_id:42}:undefined;
+ const error=["401","503"].includes(scenario)?{response:{status:Number(scenario)}}:null;
+ const h=harness({
+ "@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>access}},
+ "@/features/auth/hooks/use-access-token":{useAccessToken:()=>access},
+ react:{useEffect:fn=>effects.push(fn)},
+ "next/navigation":{useRouter:()=>({replace:path=>destinations.push(path)})},
+ "@tanstack/react-query":{useQuery:option=>{options.push(option);return {data,error,isError:Boolean(error),isFetching:false};}},
+ });
+ const state=h.load("hooks/use-discovery-start").useDiscoveryStart("headphones");
+ effects.forEach(fn=>fn());
+ assert.equal(options[0].enabled,Boolean(access));
+ assert.equal(options[0].retry,false);
+ assert.equal(options[0].refetchOnWindowFocus,false);
+ assert.equal(options[0].refetchOnReconnect,false);
+ if(["guest","401"].includes(scenario)){assert.equal(destinations.length,0);assert.equal(h.calls.filter(call=>call.login).length,1);}
+ else if(scenario==="accepted")assert.equal(destinations[0],"/products?search_job=42&search_input=headphones");
+ else assert.equal(destinations.length,0);
+ assert.equal(Boolean(state.error),scenario==="503");
+ }
+});
+
+test('image URL and multipart uploads require an access token before transport',async()=>{
+ const File=require("node:buffer").File;
+ for(const payload of [{image_url:"https://example.com/image.jpg"},{image:new File(["image"],"watch.png",{type:"image/png"})}]){
+ const guest=harness({"@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>null}}});
+ await assert.rejects(guest.load("services/importer.service").importerService.importImage(payload),error=>error.name==="ImportLoginRequiredError");
+ assert.equal(guest.calls.length,0);
+ const h=harness();h.setResponse({...accepted,import_type:"image"});
+ await h.load("services/importer.service").importerService.importImage(payload);
+ assert.equal(h.calls[0].config.headers.Authorization,"Bearer test-access");
+ if("image" in payload){
+ assert.ok(h.calls[0].body instanceof FormData);
+ assert.equal(h.calls[0].body.get("image"),payload.image);
+ assert.equal(h.calls[0].config.headers["Content-Type"],undefined);
+ assert.equal(h.calls[0].body.has("access"),false);
+ }else{
+ assert.deepEqual(JSON.parse(JSON.stringify(h.calls[0].body)),payload);
+ }
+ }
+});
+
+test('selected guest image survives login and an accepted job is reused on resume',async()=>{
+ const saved=new Map();let access=null,posts=0,target;const events=[];
+ const payload={image:new (require("node:buffer").File)(["image"],"watch.png",{type:"image/png"})};
+ const h=harness({
+ "@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>access}},
+ "./image-search-request.storage":{
+ readImageSearchRequest:async id=>saved.get(id)??null,
+ saveImageSearchRequest:async(id,value)=>{events.push("save");saved.set(id,value);},
+ },
+ "./importer.service":{importerService:{importImage:async value=>{assert.equal(value,payload);posts++;return {job_id:42};}}},
+ });
+ const service=h.load("services/pending-image-search");
+ const tab={closed:false,opener:{},location:{replace:href=>target=href},close(){this.closed=true;}};
+ await service.openImageSearchTab(payload,()=>{events.push("tab");return tab;},()=>assert.fail("new tab stays open"));
+ assert.deepEqual(events,["tab","save"]);assert.equal(tab.opener,null);assert.equal(posts,0);
+ const resume=new URL(target,"https://front.test");
+ const id=resume.searchParams.get("request");assert.equal(resume.pathname,"/imports/image");
+ assert.equal(saved.get(id).payload.image,payload.image);
+ await assert.rejects(service.resumePendingImageSearch(id),error=>error.name==="ImportLoginRequiredError");
+ assert.equal(posts,0);access="test-access";
+ assert.equal((await service.resumePendingImageSearch(id)).job_id,42);
+ assert.equal((await service.resumePendingImageSearch(id)).job_id,42);
+ assert.equal(posts,1);
+});
+
+test('missing local image storage does not silently lose a guest upload',async()=>{
+ const h=harness({
+ "./image-search-request.storage":{saveImageSearchRequest:async()=>{},readImageSearchRequest:async()=>null},
+ });
+ const tab={closed:false,opener:{},location:{replace:()=>assert.fail("image was not saved")},close(){this.closed=true;}};
+ await assert.rejects(h.load("services/pending-image-search").openImageSearchTab(
+ {image_url:"https://example.com/photo.jpg"},()=>tab,()=>assert.fail("no navigation")));
+ assert.equal(tab.closed,true);assert.equal(h.calls.length,0);
+});
+
+test('public image job polling does not start a protected replacement search after logout',async()=>{
+ const h=harness({
+ "@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>null}},
+ "./image-search-request.storage":{readImageSearchRequest:async()=>({payload:{image_url:"https://example.com/photo.jpg"},activeJobId:"42",retries:0})},
+ "../api/importer.api":{importerApi:{
+ getJobStatus:async()=>({id:42,status:"done",ready_for_frontend:true,next_poll_after_seconds:0,import_type:"image",results:[{slug:"empty"}]}),
+ importImage:()=>assert.fail("guest polling must not create another import"),
+ }},
+ });
+ const result=await h.load("services/importer.service").importerService.getJobStatus("42",undefined,"image");
+ assert.equal(result.status,"done");
+});
+
+test('image resume gates uploads and distinguishes 401 from service failure',()=>{
+ for(const scenario of ["guest","401","503","accepted"]){
+ const effects=[],paths=[],options=[];
+ const access=scenario==="guest"?null:"test-access";
+ const h=harness({
+ "@/features/auth/utils/token-storage":{tokenStorage:{getAccessToken:()=>access}},
+ "@/features/auth/hooks/use-access-token":{useAccessToken:()=>access},
+ react:{useEffect:fn=>effects.push(fn)},
+ "next/navigation":{useRouter:()=>({replace:path=>paths.push(path)})},
+ "@tanstack/react-query":{useQuery:option=>{options.push(option);return {
+ data:scenario==="accepted"?{job_id:42}:undefined,
+ error:["401","503"].includes(scenario)?{response:{status:Number(scenario)}}:null,
+ isError:["401","503"].includes(scenario),isFetching:false};}},
+ });
+ const state=h.load("hooks/use-image-search-resume").useImageSearchResume("request-id");
+ effects.forEach(fn=>fn());
+ assert.equal(options[0].enabled,Boolean(access));assert.equal(options[0].retry,false);
+ if(["guest","401"].includes(scenario)){assert.equal(paths.length,0);assert.equal(h.calls.filter(call=>call.login).length,1);}
+ else if(scenario==="accepted")assert.equal(paths[0],"/products?image_job=42");
+ else assert.equal(paths.length,0);
+ assert.equal(Boolean(state.error),scenario==="503");
+ }
+});
+
+test('closing the image panel during local preservation cancels login navigation',async()=>{
+ const controller=new AbortController();
+ const h=harness({"./image-search-request.storage":{
+ saveImageSearchRequest:async()=>controller.abort(),
+ readImageSearchRequest:async()=>({payload:{image_url:"https://example.com/image.jpg"}}),
+ }});
+ const tab={closed:false,opener:{},location:{replace:()=>assert.fail("cancelled navigation")},close(){this.closed=true;}};
+ await h.load("services/pending-image-search").openImageSearchTab(
+ {image_url:"https://example.com/image.jpg"},()=>tab,()=>assert.fail("cancelled navigation"),controller.signal);
+ assert.equal(tab.closed,true);assert.equal(h.calls.length,0);
 });

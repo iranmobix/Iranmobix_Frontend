@@ -5,6 +5,7 @@ import Image from "next/image";
 import notification from "../assets/notification.svg";
 import notificationWhite from "../assets/notification1.svg";
 import basketWhite from "../assets/basket.svg";
+import HeaderCartBadge from "./header-cart-badge";
 import HeaderThemeIcon from "./header-theme-icon";
 import profileMenu from "../assets/profile menu.svg";
 import { Popover } from "radix-ui";
@@ -97,8 +98,9 @@ export function HeaderTopActions() {
         size="icon"
         className="size-11 shrink-0 rounded-full"
       >
-        <Link href="/cart" aria-label="سبد خرید">
+        <Link href="/cart" aria-label="سبد خرید" className="relative">
           <HeaderThemeIcon dark={vector} light={basketWhite} width={22} />
+          <HeaderCartBadge className="top-1 right-1" />
         </Link>
       </Button>
     </div>

@@ -70,7 +70,7 @@ export async function startOnlinePayment(
   )
     throw new Error("پاسخ درگاه با سفارش یا درگاه انتخاب‌شده یکسان نیست.");
   if (!session.already_paid && !session.redirect.url)
-    throw new Error("لینک انتقال به درگاه از بک دریافت نشد.");
+    throw new Error("اتصال به درگاه پرداخت امکان‌پذیر نیست. لطفاً کمی بعد دوباره تلاش کنید.");
   return {
     orderId: session.order_id,
     paymentId: session.payment_id,

@@ -175,7 +175,7 @@ export default function CheckoutBankDetails({
         ))}
         {cards.length === 0 && (
           <p role="status" className="p-5 text-center text-sm text-white">
-            اطلاعات واریز بانکی از بک دریافت نشده است.
+            اطلاعات واریز بانکی فعلاً در دسترس نیست. لطفاً پیش از واریز با پشتیبانی تماس بگیرید.
           </p>
         )}
       </div>

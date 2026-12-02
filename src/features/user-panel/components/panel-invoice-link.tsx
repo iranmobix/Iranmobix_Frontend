@@ -1,4 +1,4 @@
-const MISSING_VALUE = "بدون مقدار از سمت بک‌اند";
+const MISSING_VALUE = "در دسترس نیست";
 
 export default function PanelInvoiceLink({
   invoice,
@@ -22,7 +22,7 @@ export default function PanelInvoiceLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-primary-500 underline underline-offset-2"
+      className="text-primary-500 cursor-pointer no-underline"
     >
       مشاهده فاکتور PDF
     </a>

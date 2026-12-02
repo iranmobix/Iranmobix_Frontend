@@ -439,7 +439,7 @@ test("customer cart with empty metadata and missing priced_at still renders its 
   assert.ok(html.includes(item.product.title));
   assert.ok(html.includes("گارانتی تست"));
   assert.ok(html.includes("مشکی"));
-  assert.ok(html.includes("از بک نمی‌آید"));
+  assert.ok(html.includes("در دسترس نیست"));
   assert.equal(html.includes("pricing.priced_at"),false);
   assert.equal(html.includes("product.source.url"),false);
   const mapper = h.load("mappers/cart-submit-order.mapper");
@@ -473,13 +473,13 @@ test("incomplete rows and invalid nested fields keep rendering without fabricate
   assert.ok(cart.items[0].displayId);
   const React = require("react"), {renderToStaticMarkup} = require("react-dom/server");
   const html = renderToStaticMarkup(React.createElement(h.load("components/cart-item").default,{item:cart.items[0]}));
-  assert.ok(html.includes("از بک نمی‌آید"));
+  assert.ok(html.includes("در دسترس نیست"));
   assert.equal(html.includes("NaN"),false);
   assert.equal(html.includes("این کالا در حال حاضر قابل خرید نیست"),false);
   const summary = renderToStaticMarkup(React.createElement(h.load("components/cart-summary").default,{
     totals:{quantity:cart.totalQuantity,originalSubtotal:cart.subtotal,discount:cart.discountTotal,total:cart.finalTotal,shipping:null},currency:cart.currency,dataIssues:cart.dataIssues,
   }));
-  assert.ok(summary.includes("از بک نمی‌آید"));
+  assert.ok(summary.includes("در دسترس نیست"));
   assert.equal(summary.includes("final_total"),false);
   assert.equal(summary.includes("NaN"),false);
 });
@@ -773,7 +773,7 @@ test("live row renders actual values, field diagnostics and disabled controls", 
     assert.ok(!html.includes("جزئیات محصول از بک مشخص نشده"));
     assert.ok(!html.includes("نام کالا: —"));
     assert.ok(html.includes("فروشنده:"));
-    assert.ok(html.includes("از بک نمی‌آید"));
+    assert.ok(html.includes("در دسترس نیست"));
     assert.ok(!html.includes("گارانتی:"));
     assert.ok(html.includes("افزایش تعداد"));
     assert.ok(html.includes("ویرایش در حالت نمایش نمونه فعال نیست"));
@@ -787,7 +787,7 @@ test("live row renders actual values, field diagnostics and disabled controls", 
   assert.ok(
     renderToStaticMarkup(
       React.createElement(CartItem, { item: noImage }),
-    ).includes("از بک نمی‌آید"),
+    ).includes("در دسترس نیست"),
   );
 });
 
@@ -796,26 +796,26 @@ test("cart field notes distinguish missing values, unknown structures and explic
   const { getCartItemDataNotes } = h.load("utils/cart-presentation.utils");
   const item = h.load("mappers/cart.mapper").mapCart(h.fixture).items[0];
   assert.equal(getCartItemDataNotes(item).color, "Black");
-  assert.equal(getCartItemDataNotes(item).guaranteeNote, "ندارد (طبق پاسخ بک)");
+  assert.equal(getCartItemDataNotes(item).guaranteeNote, "ندارد");
   const missing = structuredClone(item);
   missing.product.title = " ";
   missing.product.shortTitle = "";
   missing.selectedColor = null;
   assert.equal(getCartItemDataNotes(missing).title, null);
-  assert.match(getCartItemDataNotes(missing).colorNote, /ارسال نشده/);
+  assert.match(getCartItemDataNotes(missing).colorNote, /مشخص نیست/);
   missing.selectedOptions.color = { unknown: true };
   missing.selectedOptions.guarantee = { unknown: true };
   missing.product.seller = { unknown: true };
-  assert.match(getCartItemDataNotes(missing).colorNote, /ساختار/);
-  assert.match(getCartItemDataNotes(missing).guaranteeNote, /ساختار/);
-  assert.match(getCartItemDataNotes(missing).sellerNote, /ساختار/);
+  assert.match(getCartItemDataNotes(missing).colorNote, /در دسترس نیست/);
+  assert.match(getCartItemDataNotes(missing).guaranteeNote, /در دسترس نیست/);
+  assert.match(getCartItemDataNotes(missing).sellerNote, /در دسترس نیست/);
   missing.selectedOptions.guarantee = null;
   missing.product.guarantee = {
     available: true,
     label: "Catalog warranty",
     type: null,
   };
-  assert.match(getCartItemDataNotes(missing).guaranteeNote, /انتخاب‌شده/);
+  assert.match(getCartItemDataNotes(missing).guaranteeNote, /گارانتی در دسترس نیست/);
 });
 
 test("discount UI never combines catalog currency with cart row currency", () => {
@@ -1437,7 +1437,7 @@ test("checkout respects backend method availability, displays wallet balance and
     assert.ok(markup.includes(">" + label + "</button>"));
   }
   assert.ok(summary.includes("disabled"));
-  assert.ok(summary.includes("جمع ردیف‌های هزینه"));
+  assert.ok(summary.includes("مبلغ نهایی سفارش به‌روزرسانی شده است"));
 });
 
 test("create address validates input and sends the exact supplied backend keys", async () => {
@@ -2611,7 +2611,7 @@ test("storefront cart renders China and delivered prices without inventing missi
     onContinue:()=>{},
   }));
   for (const value of ["¥117.06","3,000,000 تومان","100 تومان","200 تومان","300 تومان","400 تومان"]) assert.ok(summary.includes(value),value);
-  assert.ok(!summary.includes("از بک نمی‌آید"));
+  assert.ok(!summary.includes("در دسترس نیست"));
   const missing=h.load("mappers/cart-display.mapper").mapCartForDisplay({...raw,pay_detail:{total_price_china:"0"}});
   assert.equal(missing.paymentDetails.chinaTotalCny,"0");
   assert.equal(missing.paymentDetails.insuranceToman,null);
@@ -2620,6 +2620,10 @@ test("storefront cart renders China and delivered prices without inventing missi
   const enriched=h.load("mappers/cart-display.mapper").mapCartForDisplay({...raw,items:[{...raw.items[0],id:27,quantity:2,shipping_method:"sea"}]});
   const editable=renderToStaticMarkup(React.createElement(h.load("components/cart-item").default,{item:enriched.items[0],onQuantityChange:()=>{},onRemove:()=>{}}));
   assert.ok(editable.replace(/<[^>]*>/g, "").includes("روش حمل: دریایی"));
+  assert.ok(editable.includes('data-cart-slot="delivery"'));
+  const express=renderToStaticMarkup(React.createElement(h.load("components/cart-item").default,{item:{...enriched.items[0],shippingMethod:"air_express"}}));
+  assert.ok(!express.includes('data-cart-slot="delivery"'));
+  assert.ok(express.includes('data-cart-slot="china"'));
   assert.equal((editable.match(/<button[^>]*disabled=""/g)||[]).length,0);
 });
 
@@ -3240,4 +3244,35 @@ test("mobile cart payment bar uses the delivered total and preserves submission 
   assert.ok(pending.includes("در حال ثبت اولیه"));
   const failed = renderToStaticMarkup(React.createElement(Component, {...props, error: "Submission failed"}));
   assert.match(failed, /role="alert"[^>]*>Submission failed/);
+});
+
+test("cart hides missing item Iran prices and keeps the quote message in the unpriced summary", () => {
+  const h=harness({render:true});
+  const message="وزن و ابعاد این محصول در سایت مرجع یافت نشد پس از ثبت اولیه سفارش هزینه نهایی توسط کارشناسان به شما اعلام میگردد";
+  const raw={items:[{id:339,slug:"colorful-rgbw-silicone-night-light",en_title:"Night light",fa_title:"چراغ خواب",quantity:1,shipping_method:"sea",image:"https://example.com/light.jpg",source_url:"https://www.alibaba.com/product-detail/light_1601635834407.html",price_in_china:"24.52",price_in_china_toman:"1102000",price_in_iran:null}],pay_detail:{total_price_china:"24.52",total_price_in_china_toman:"1102000",total_price_iran:null,international_transit:null,insurance:"58000",discharge:"51000",iranmobix_services:"36000",total_discount_amount:"0"},message};
+  const cart=h.load("mappers/cart-display.mapper").mapCartForDisplay(raw);
+  assert.equal(cart.message,message);
+  assert.equal(h.load("mappers/cart-submit-order.mapper").getCartSubmissionIssue(cart),null);
+  const React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
+  const Item=h.load("components/cart-item").default;
+  const html=renderToStaticMarkup(React.createElement(Item,{item:cart.items[0]}));
+  assert.ok(!html.includes(message));
+  assert.ok(!html.includes("قیمت تحویل در ایران:"));
+  assert.equal((html.match(/href="\/products\/colorful-rgbw-silicone-night-light"/g)||[]).length,2);
+  for(const slot of ["image-link","title"]){
+    const anchor=html.match(new RegExp('<a[^>]*data-cart-slot="'+slot+'"[^>]*>'))?.[0];
+    assert.ok(anchor && anchor.includes('target="_blank"'));
+  }
+  const props={items:cart.items,paymentDetails:cart.paymentDetails,message:cart.message,currency:cart.currency,totals:{quantity:1,originalSubtotal:cart.subtotal,discount:cart.discountTotal,shipping:null,total:cart.finalTotal},onContinue:()=>{}};
+  const Summary=h.load("components/cart-summary").default;
+  const summary=renderToStaticMarkup(React.createElement(Summary,props));
+  assert.ok(summary.includes(message));
+  assert.ok(summary.includes("¥24.52"));
+  for(const label of ["حمل و نقل بین‌الملل","بیمه","ترخیص","خدمات ایران‌موبیکس","مجموع سبد خرید","سود شما از خرید"]) assert.ok(!summary.includes(label),label);
+  const priced=renderToStaticMarkup(React.createElement(Summary,{...props,paymentDetails:{...cart.paymentDetails,iranTotalToman:"0",internationalTransitToman:"0"}}));
+  assert.ok(!priced.includes(message));
+  assert.ok(priced.includes("مجموع سبد خرید"));
+  const validItem=renderToStaticMarkup(React.createElement(Item,{item:{...cart.items[0],deliveryPriceToman:"0"}}));
+  assert.ok(!validItem.includes(message));
+  assert.ok(validItem.includes("قیمت تحویل در ایران:"));
 });

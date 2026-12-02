@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { discoveryStartPath } from "../utils/discovery-start-path";
 import Image from "next/image";
 import { Popover } from "radix-ui";
 import { ImportImageSearch } from "./import-image-search";
@@ -11,10 +11,8 @@ import {
   createDiscoverPayload,
   isDirectProductUrl,
   isDiscoverUrlInput,
-  importerService,
   ProductImportError,
 } from "../services/importer.service";
-import { runImportSearch } from "../services/import-search-navigation";
 import { singleProductImportPath } from "../services/single-product-import";
 export default function ImportHeaderInput({
   compact = false,
@@ -25,7 +23,6 @@ export default function ImportHeaderInput({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const lock = useRef(false);
-  const router = useRouter();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const input = value.trim();
@@ -46,26 +43,12 @@ export default function ImportHeaderInput({
     lock.current = true;
     setPending(true);
     try {
-      if (isDirectProductUrl(payload.input)) {
-        // Open the loading/details route during the submit gesture, before any API request.
-        const tab = window.open(
-          singleProductImportPath(payload.input),
-          "_blank",
-        );
-        if (!tab)
-          throw new ProductImportError(
-            "برای نمایش نتیجه، اجازه بازشدن تب جدید را بدهید.",
-          );
-        tab.opener = null;
-        return;
-      }
-      await runImportSearch({
-        request: () => importerService.discover(payload),
-        openTab: () => window.open("about:blank", "_blank"),
-        navigate: (path) => router.push(path),
-        payload,
-        resultsPath: (jobId) => "/products?" + new URLSearchParams({ search_job: String(jobId), search_input: payload.input }).toString(),
-      });
+      const path = isDirectProductUrl(payload.input)
+        ? singleProductImportPath(payload.input)
+        : discoveryStartPath(payload.input);
+      const tab = window.open(path, "_blank");
+      if (!tab) throw new ProductImportError("برای نمایش نتیجه، اجازه بازشدن تب جدید را بدهید.");
+      tab.opener = null;
     } catch (error) {
       setError(
         error instanceof ProductImportError
@@ -86,8 +69,8 @@ export default function ImportHeaderInput({
           onSubmit={submit}
           className={
             compact
-              ? "flex h-[38px] min-w-0 items-center gap-1 rounded-full border border-[#d4d0c6] bg-white px-2 py-1 transition-colors duration-200 focus-within:border-[#b0a0e8] hover:border-[#b0a0e8] active:border-[#b0a0e8]"
-              : "flex h-[52px] min-w-0 items-center gap-2 rounded-full border border-[#d4d0c6] bg-white px-4 py-2 transition-colors duration-200 focus-within:border-[#b0a0e8] hover:border-[#b0a0e8] active:border-[#b0a0e8] xl:h-[64px]"
+              ? "flex h-[38px] min-w-0 items-center gap-1 rounded-full border border-[#d4d0c6] bg-white px-2 py-1 transition-colors duration-200 focus-within:border-primary-200 hover:border-primary-200 active:border-primary-200"
+              : "flex h-[52px] min-w-0 items-center gap-2 rounded-full border border-[#d4d0c6] bg-white px-4 py-2 transition-colors duration-200 focus-within:border-primary-200 hover:border-primary-200 active:border-primary-200 xl:h-[64px]"
           }
         >
           <button

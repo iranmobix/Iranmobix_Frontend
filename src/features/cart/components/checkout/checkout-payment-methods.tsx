@@ -140,7 +140,7 @@ const CheckoutPaymentMethods = ({
                         {insufficientFunds ? "موجودی ناکافی" : "موجودی کافی"}
                       </>
                     ) : (
-                      "موجودی از بک دریافت نشده"
+                      "موجودی در دسترس نیست"
                     )}
                   </p>
                   <button
@@ -175,7 +175,7 @@ const CheckoutPaymentMethods = ({
         )}
         {displayedMethods.length === 0 && (
           <p role="status" className="text-xs text-neutral-700">
-            روش پرداختی از بک دریافت نشده است.
+            در حال حاضر روش پرداخت فعالی وجود ندارد. لطفاً کمی بعد دوباره تلاش کنید.
           </p>
         )}
       </fieldset>

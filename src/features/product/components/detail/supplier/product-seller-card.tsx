@@ -88,7 +88,7 @@ export default function ProductSellerCard({
               <h2
                 dir="auto"
                 title={name}
-                className="text-primary-600 min-w-0 truncate"
+                className="text-neutral-800 min-w-0 truncate"
               >
                 {seller.officialUrl ? (
                   <a
@@ -180,7 +180,7 @@ export default function ProductSellerCard({
             {name && (
               <h2
                 dir="auto"
-                className="text-label-md text-primary-600 min-w-0 truncate"
+                className="text-label-md text-neutral-800 min-w-0 truncate"
                 title={name}
               >
                 {seller.officialUrl ? (
@@ -204,7 +204,7 @@ export default function ProductSellerCard({
           {seller.location && (
             <p
               dir="ltr"
-              className="text-caption mt-1 flex items-center justify-end gap-1 text-neutral-500"
+              className="text-caption mt-1 flex items-center justify-end gap-1 text-neutral-800"
             >
               <MapPin size={11} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{seller.location}</span>
@@ -230,13 +230,13 @@ export default function ProductSellerCard({
               <dd dir="auto" className="text-label-md mb-1 text-neutral-900">
                 {value}
               </dd>
-              <dt className="text-neutral-500">{label}</dt>
+              <dt className="text-neutral-800">{label}</dt>
             </div>
           ))}
         </dl>
       )}
       {services.length > 0 && (
-        <p className="text-caption mt-2 border-t border-neutral-200 pt-2 text-neutral-600">
+        <p className="text-caption mt-2 border-t border-neutral-200 pt-2 text-neutral-900">
           <span className="text-neutral-800">خدمات و کنترل کیفیت: </span>
           {services.join("، ")}
         </p>

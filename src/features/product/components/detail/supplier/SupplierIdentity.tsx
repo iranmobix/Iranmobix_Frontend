@@ -1,3 +1,4 @@
+import SellerName from "../../seller-name";
 import { Star } from "lucide-react";
 import Image from "next/image";
 import type { ProductDetailSeller } from "../../../types/domain/product-detail-seller.types";
@@ -39,8 +40,8 @@ const SupplierIdentity = ({ seller }: SupplierIdentityProps) => {
       <div className="flex min-w-0 flex-col items-start gap-1.5 lg:gap-2">
         {name && (
           <div className="flex min-w-0 items-center gap-1.5 lg:gap-2">
-            <h3 className="min-w-0 text-[11px] leading-5 font-medium break-words text-neutral-900 lg:text-sm">
-              {name}
+            <h3 className="min-w-0 text-[11px] leading-5 font-medium break-words text-neutral-800 lg:text-sm">
+              <SellerName name={name} url={seller.officialUrl} />
             </h3>
             <SellerBadges
               verified={seller.trust.verified}

@@ -61,7 +61,7 @@ export const onlinePaymentStorage = {
 };
 export function redirectToOnlineGateway(input: OnlineRedirect) {
   const redirect = onlineRedirectSchema.parse(input);
-  if (!redirect.url) throw new Error("آدرس درگاه از بک دریافت نشد.");
+  if (!redirect.url) throw new Error("درگاه پرداخت فعلاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.");
   const url = new URL(redirect.url);
   if (redirect.method === "GET") {
     for (const [key, value] of Object.entries(redirect.fields))

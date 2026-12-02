@@ -1,7 +1,7 @@
 "use client";
+import { getUserFacingError } from "../../../shared/utils/user-facing-error";
 import PageLoading from "@/shared/components/page-loading";
 import { useState, type FormEvent } from "react";
-import axios from "axios";
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import {
   formatPanelDate,
   formatPanelMoney,
 } from "../utils/panel-display.utils";
-const MISSING_VALUE = "بدون مقدار از سمت بک‌اند";
+const MISSING_VALUE = "در دسترس نیست";
 function walletAmount(value: string | null, currency: string | null) {
   if (!value) return MISSING_VALUE;
   return (
@@ -35,22 +35,8 @@ function walletDate(value: string | null) {
   return formatted === "—" ? value : formatted;
 }
 type WalletAction = "charge" | "cashout";
-function getActionError(issue: unknown) {
-  if (axios.isAxiosError(issue)) {
-    const body = issue.response?.data;
-    if (typeof body?.detail === "string") return body.detail;
-    if (typeof body?.message === "string") return body.message;
-    if (typeof body?.error?.message === "string") return body.error.message;
-    const fields = body?.error?.fields;
-    if (fields && typeof fields === "object") {
-      const fieldError = Object.values(fields)
-        .flatMap((value) => (Array.isArray(value) ? value : [value]))
-        .find((value) => typeof value === "string");
-      if (typeof fieldError === "string") return fieldError;
-    }
-  }
-  return issue instanceof Error ? issue.message : "عملیات انجام نشد. دوباره تلاش کنید.";
-}
+function getActionError(issue: unknown) { return getUserFacingError(issue); }
+
 export default function PanelWallet() {
   const query = usePanelWallet();
   const queryClient = useQueryClient();

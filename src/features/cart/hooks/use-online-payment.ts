@@ -45,7 +45,7 @@ export function useOnlinePayment(
         if (session.alreadyPaid)
           window.location.assign(onlineReturnUrl(session.paymentId));
         else if (session.redirect) redirectToOnlineGateway(session.redirect);
-        else throw new Error("لینک درگاه از بک دریافت نشد.");
+        else throw new Error("درگاه پرداخت فعلاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.");
         return session;
       } finally {
         lock.current = false;

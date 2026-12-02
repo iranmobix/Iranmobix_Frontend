@@ -1,4 +1,5 @@
 "use client";
+import CheckoutOrderTrackingRedirect from "./checkout-order-tracking-redirect";
 import PageLoading from "@/shared/components/page-loading";
 import { useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -44,6 +45,8 @@ export default function CheckoutOnlineReturn({
   const loginRequired =
     !token ||
     (axios.isAxiosError(result.error) && result.error.response?.status === 401);
+  if (result.data?.success && !loginRequired)
+    return <CheckoutOrderTrackingRedirect trackingCode={result.data.tracking_code} notice="online" />;
   return (
     <div dir="rtl" className="min-h-screen bg-neutral-50 px-4 py-6">
       <div className="mx-auto max-w-3xl space-y-5">

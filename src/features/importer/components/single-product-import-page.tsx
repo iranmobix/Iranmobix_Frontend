@@ -1,12 +1,13 @@
 "use client";
 
+import ImportAuthBoundary from "./import-auth-boundary";
 import { useRouter } from "next/navigation";
 import ProductDetailSkeleton from "@/features/product/components/detail/product-detail-skeleton";
 import ProductDetailsError from "@/features/product/components/detail/product-details-error";
 import MarketplaceProductDetailsView from "../../product/components/detail/marketplace-product-details-view";
 import { useSingleProductImport } from "../hooks/use-single-product-import";
 
-export default function SingleProductImportPage({
+export function SingleProductImportContent({
   url,
   jobId,
 }: {
@@ -41,4 +42,8 @@ export default function SingleProductImportPage({
       isRetrying={state.isRetrying}
     />
   );
+}
+
+export default function SingleProductImportPage(props: { url?: string; jobId?: number }) {
+  return <ImportAuthBoundary required={!props.jobId}><SingleProductImportContent {...props} /></ImportAuthBoundary>;
 }

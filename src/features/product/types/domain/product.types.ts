@@ -84,6 +84,7 @@ export interface ProductBrand {
 /* ----------------------------- */
 
 export interface ProductSeller {
+  officialUrl?: string;
   id: number | null;
   name: string;
   badges: ProductSellerBadge[] | null;

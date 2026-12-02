@@ -41,6 +41,7 @@ function harness(fetchResponse, renderClient = false) {
       },
     }).outputText;
     const localRequire = (name) => {
+      if (name === "@/features/auth/components/login-modal") return {default:()=>null};
       if (name === "server-only") return {};
       if (name.endsWith(".module.css")) return {__esModule:true,default:new Proxy({}, {get:(_,key)=>String(key)})};
       if (name.endsWith(".svg"))
@@ -430,24 +431,30 @@ test("a flat marketplace detail renders through the catalog route with the share
   assert.equal(h.browserCalls(), 0);
 });
 
-test("mock comments render six entries, source tabs and the expert reply without a comments API", () => {
+test("approved comment cache renders six entries and all expert replies without mock fallback or server requests", () => {
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
+  const { QueryClientProvider } = require("@tanstack/react-query");
   const h = harness(() => { throw new Error("Unexpected comments API request"); }, true);
   const Comments = h.load("components/detail/product-comments").default;
-  const html = renderToStaticMarkup(React.createElement(Comments, {product:{title:"Watch", slug:"watch"}}));
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(["products","api","comments","watch"],Array.from({length:8},(_,index)=>({
+    id:"approved-"+index,author:"کاربر واقعی "+index,date:"1405/09/10",text:"نظر تاییدشده",
+    replies:index===1?[{author:"کارشناس اول",text:"پاسخ تاییدشده اول"},{author:"کارشناس دوم",text:"پاسخ تاییدشده دوم"}]:[],
+  })));
+  const html = renderToStaticMarkup(React.createElement(QueryClientProvider,{client:queryClient},
+    React.createElement(Comments, {product:{title:"Watch", slug:"watch"}})));
   assert.equal((html.match(/<article\b/g) ?? []).length, 6);
   assert.equal((html.match(/role="tab"/g) ?? []).length, 2);
   assert.ok(html.includes("دیدگاه‌ها در ایران موبیکس"));
   assert.ok(html.includes("دیدگاه‌ها در سایت مرجع"));
-  assert.ok(html.includes("سپاس از همراهی شما."));
+  assert.ok(html.indexOf("پاسخ تاییدشده اول")<html.indexOf("پاسخ تاییدشده دوم"));
   assert.ok(html.includes("افزودن دیدگاه"));
   assert.ok(html.includes("نمایش بیشتر"));
+  assert.ok(!html.includes("عباس معصومی"));
   assert.equal(h.requests.length, 0);
   assert.equal(h.browserCalls(), 0);
-  const mock = h.load("mock/product-comments.mock").productCommentsMock;
-  const ids = [...mock.iranmobix, ...mock.source].map((comment) => comment.id);
-  assert.equal(new Set(ids).size, ids.length);
+  queryClient.clear();
 });
 
 test("category breadcrumbs open the catalog with the exact category filter", async () => {

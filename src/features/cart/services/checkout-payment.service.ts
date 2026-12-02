@@ -13,7 +13,7 @@ export const checkoutPaymentService = {
         dto.payment_options.tracking_code !== trackingCode ||
         dto.order.id !== dto.payment_options.order_id)
     )
-      throw new Error("پاسخ بک با سفارش درخواستی مطابقت ندارد.");
+      throw new Error("اطلاعات این سفارش قابل نمایش نیست. لطفاً از فهرست سفارش‌ها دوباره وارد شوید.");
     return mapCheckoutPayment(dto, trackingCode);
   },
 };

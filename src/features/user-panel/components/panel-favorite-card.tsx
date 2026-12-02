@@ -98,7 +98,7 @@ export default function PanelFavoriteCard({
               <span className="flex size-full items-center justify-center">
                 <span className="flex flex-col items-center gap-1 text-neutral-400">
                   <Package size={40} aria-hidden="true" />
-                  <span className="text-[9px]">بدون تصویر از سمت بک‌اند</span>
+                  <span className="text-[9px]">تصویر موجود نیست</span>
                 </span>
               </span>
             )}
@@ -156,7 +156,7 @@ export default function PanelFavoriteCard({
           <bdi className="font-semibold">
             {product.priceCny
               ? `¥${formatPanelMoney(product.priceCny, "")}`
-              : "بدون مقدار از سمت بک‌اند"}
+              : "در دسترس نیست"}
           </bdi>
           {product.priceToman !== null && (
             <bdi dir="rtl" className="text-[10px] text-neutral-600">

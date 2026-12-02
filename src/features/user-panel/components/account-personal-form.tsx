@@ -221,7 +221,7 @@ export default function AccountPersonalForm({
                   }
                   placeholder={
                     backendProfile && ["registrationNumber", "nationalId"].includes(field.name)
-                      ? "از بک‌اند ارسال نشده"
+                      ? "ثبت نشده"
                       : field.placeholder
                   }
                   className="h-20 w-full resize-none rounded-md border border-neutral-300 p-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-primary-300"

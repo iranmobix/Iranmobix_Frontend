@@ -359,29 +359,10 @@ export function HeaderProductsMenu({
                       <ArrowLeft size={16} aria-hidden="true" />
                     </Link>
                     <nav aria-label={"زیر‌دسته‌های " + active.name}>
-                      {active.children.length > 0 ? (
-                        <div className="grid grid-cols-2 gap-x-5 gap-y-2">
-                          {active.children.map((child) => (
-                            <CategoryBranch
-                              key={child.id}
-                              categories={[child]}
-                              onNavigate={navigate}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <Link target="_self"
-                          href={categoryHref(active)}
-                          prefetch={false}
-                          onClick={navigate}
-                          className={
-                            linkStyle +
-                            " text-desktop-body-s block border border-neutral-200 p-4 leading-7"
-                          }
-                        >
-                          مشاهده محصولات {active.name}
-                        </Link>
-                      )}
+                      <CategoryBranch
+                        categories={active.children}
+                        onNavigate={navigate}
+                      />
                     </nav>
                   </>
                 )}

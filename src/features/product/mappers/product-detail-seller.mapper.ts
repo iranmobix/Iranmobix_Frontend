@@ -10,6 +10,7 @@ export function mapProductDetailSeller(
   return {
     id: seller.id,
     name: seller.name,
+    officialUrl: seller.seller_url?.trim() || undefined,
     location: text(seller.location) ?? text(overview?.location),
     logo: text(seller.logo) ?? text(overview?.logo),
     rating: seller.rating ?? null,

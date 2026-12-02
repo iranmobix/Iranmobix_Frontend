@@ -1,3 +1,4 @@
+import { useDetailDisplayPrice } from "../../hooks/use-detail-display-price";
 import {
   findTomanPriceTier,
   type ProductTomanPricing,
@@ -35,8 +36,10 @@ const ProductPricing = ({
   isTomanPricingLoading,
   mobileLayout = false,
   figmaLayout = false,
-}: ProductPricingProps) =>
-  figmaLayout ? (
+}: ProductPricingProps) => {
+  const convert = useDetailDisplayPrice();
+  const unit = convert(price.finalAmount, price.currency, tomanPricing?.final_amount_toman);
+  return figmaLayout ? (
     <ProductPriceSection
       amount={price.finalAmount}
       amountToman={tomanPricing?.final_amount_toman}
@@ -83,14 +86,14 @@ const ProductPricing = ({
               : "text-lg leading-7 font-semibold sm:text-xl"
           }
         >
-          {tomanPricing?.final_amount_toman != null
-            ? formatAmount(tomanPricing.final_amount_toman)
+          {unit.toman != null
+            ? formatAmount(unit.toman)
             : "—"}{" "}
           تومان
         </span>
         <span>≈</span>
         <bdi dir="ltr" className="text-lg leading-7 font-semibold sm:text-xl">
-          {formatCurrency(price.finalAmount, price.currency)}
+          {unit.amount != null ? formatCurrency(unit.amount, unit.currency) : "?"}
         </bdi>
       </div>
       <div
@@ -105,7 +108,9 @@ const ProductPricing = ({
         }
       >
         {price.ladderPrices.length ? (
-          price.ladderPrices.map((tier, index) => (
+          price.ladderPrices.map((tier, index) => {
+            const display = convert(tier.amount, tier.currency, findTomanPriceTier(tomanPricing, tier.minQuantity, tier.maxQuantity)?.amount_toman);
+            return (
             <div
               key={index}
               dir="rtl"
@@ -118,17 +123,15 @@ const ProductPricing = ({
               <div className="flex flex-wrap items-center justify-end gap-1 text-xs text-neutral-900">
                 <span>
                   {formatToman(
-                    findTomanPriceTier(
-                      tomanPricing,
-                      tier.minQuantity,
-                      tier.maxQuantity,
-                    )?.amount_toman,
+                    display.toman,
                   )}{" "}
                   تومان
                 </span>
                 <span>≈</span>
                 <bdi dir="ltr">
-                  {formatCurrency(tier.amount, tier.currency)}
+                  {display.amount != null
+                    ? formatCurrency(display.amount, display.currency)
+                    : "?"}
                 </bdi>
               </div>
               <span className="text-[10px] text-neutral-500">
@@ -138,7 +141,8 @@ const ProductPricing = ({
                 {tier.label || tier.quantityText || "—"}
               </span>
             </div>
-          ))
+          );
+          })
         ) : (
           <p dir="rtl" className="text-sm text-neutral-500">
             قیمت پلکانی: —
@@ -147,4 +151,5 @@ const ProductPricing = ({
       </div>
     </div>
   );
+};
 export default ProductPricing;

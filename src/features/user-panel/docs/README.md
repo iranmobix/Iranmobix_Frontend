@@ -48,9 +48,9 @@ Replace the mock adapter with an agreed backend API, update its API types and ma
 
 Ticket details use customer/support message bubbles and the shared reply form. Closed tickets hide the form and reject mock replies in the service. Replies append to the in-memory conversation and mark the ticket as processing. Support messages are sample fixtures; no real replies or file uploads are sent.
 
-## Submitted-comment preview
+## Submitted comments
 
-`panel-comments.tsx` renders product cards, comment text, and approved/pending/rejected badges. The comments menu replaces the previous unavailable recent-history placeholder to match the supplied sidebar. Data passes through `panel-comments.mock.ts`, the mock adapter, mapper, service, and `use-panel-comments.ts`. The watch thumbnail is a local SVG preview; real product images can replace it when the backend contract is provided. No live comment API or moderation action is assumed. Set the mock array to `[]` to preview an empty list.
+`panel-comments.tsx` reads the authenticated direct array from GET /api/customer/comments/profile/. The schema and mapper preserve author, Jalali date, text, verified status and all expert answers. False verification is labelled unapproved because the contract cannot distinguish rejected from pending. No product title/image or local comment preview is invented. Private query caches are scoped by the non-secret login session; GET failures remain errors rather than mock data.
 
 ## Favorites preview
 

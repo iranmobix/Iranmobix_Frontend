@@ -130,7 +130,7 @@ export default function ImportResultsPage({
       )}
       {job?.status === "done" && candidateCount === 0 && !isFetchingNextPage && !isWaitingForResults && (
         <div role="alert" className="space-y-3">
-          <p>{isNextPageError ? "صفحهٔ بعدی محصولات دریافت نشد." : "محصولی از سمت بک‌اند دریافت نشد."}</p>
+          <p>{isNextPageError ? "صفحهٔ بعدی محصولات دریافت نشد." : "محصولی برای این جست‌وجو پیدا نشد. عبارت یا تصویر دیگری را امتحان کنید."}</p>
           {isNextPageError && (
             <Button onClick={() => void fetchNextPage()}>
               تلاش دوباره

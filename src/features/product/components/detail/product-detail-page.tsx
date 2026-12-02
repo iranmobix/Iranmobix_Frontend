@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductDetailCurrencyProvider } from "../product-display-currency";
 import ProductMobileGalleryControls from "./product-mobile-gallery-controls";
 
 import ProductMobileSeller from "./product-mobile-seller";
@@ -81,11 +82,13 @@ const ProductDetailPage = ({ slug }: ProductDetailPageProps) => {
   }
 
   return (
+    <ProductDetailCurrencyProvider key={product.slug}>
     <CatalogProductDetails
       product={product}
       isMock={isMock}
       feedback={feedback}
     />
+    </ProductDetailCurrencyProvider>
   );
 };
 
@@ -118,12 +121,12 @@ function CatalogProductDetails({
   return (
     <div className="mx-auto w-full max-w-[1680px] bg-[#f6f5f3] px-2.5 pt-4 pb-20 sm:px-6 lg:px-8 lg:pt-5 xl:px-8">
       {feedback}
-      <div className="mb-6 flex items-center justify-between lg:mb-4">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 lg:mb-4">
         <div className="min-w-0 [&_nav]:flex-wrap [&_nav]:gap-1 lg:[&_nav]:gap-2">
           <Breadcrumb items={breadcrumbItems} variant="product-detail" />
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="me-auto flex shrink-0 items-center gap-4 lg:me-0 lg:ms-auto">
           <div className="hidden lg:block"><ProductDetailActions slug={product.slug} title={product.title} /></div>
           <ProductCurrencyLabel currency={product.price.currency} />
         </div>

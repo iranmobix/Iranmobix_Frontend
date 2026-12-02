@@ -5,7 +5,6 @@ import type {
   PanelOrderStep,
   PanelOrderStepKind,
 } from "../types/panel-order.types";
-import PanelInvoiceLink from "./panel-invoice-link";
 function StepIllustration({ kind }: { kind: PanelOrderStepKind }) {
   if (kind === "package")
     return (
@@ -81,18 +80,16 @@ function StepIllustration({ kind }: { kind: PanelOrderStepKind }) {
 export default function PanelOrderTimeline({
   steps,
   code,
-  invoice,
 }: {
   steps: PanelOrderStep[];
   code: string;
-  invoice: string | null;
 }) {
   return (
     <section aria-label={"وضعیت سفارش " + code} className="mt-7">
       <h2 className="mb-5 text-sm font-medium text-neutral-900">وضعیت سفارش</h2>
       {steps.length === 0 ? (
         <p className="mb-4 text-xs text-neutral-600">
-          مراحل سفارش: بدون مقدار از سمت بک‌اند
+          مراحل ارسال هنوز برای این سفارش ثبت نشده‌اند.
         </p>
       ) : (
       <ol className="flex flex-col items-start">
@@ -141,12 +138,7 @@ export default function PanelOrderTimeline({
         ))}
       </ol>
       )}
-      <p className="mt-3 text-[11px] text-neutral-500">
-        تاریخ هر مرحله: بدون مقدار از سمت بک‌اند
-      </p>
-      <p className="mt-2 break-all text-[11px] text-neutral-500">
-        فاکتور: <PanelInvoiceLink invoice={invoice} />
-      </p>
+
     </section>
   );
 }

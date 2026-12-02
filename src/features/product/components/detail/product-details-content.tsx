@@ -8,7 +8,7 @@ import type { ProductDetailSeller } from "../../types/domain/product-detail-sell
 export default function ProductDetailsContent({
   title,
   productCode,
-  missingProductCodeText = "از بک دریافت نشده",
+  missingProductCodeText = "در دسترس نیست",
   translatedByAi = false,
   subtitle,
   seller,
@@ -65,7 +65,7 @@ export default function ProductDetailsContent({
           dir="auto"
           className="text-mobile-h6 lg:text-desktop-h6 text-neutral-1000 text-start leading-relaxed"
         >
-          {title || "اطلاعات عنوان از بک دریافت نشده است"}
+          {title || "عنوان محصول هنوز در دسترس نیست"}
         </h1>
       )}
       {subtitle && subtitle !== title && (
@@ -80,7 +80,7 @@ export default function ProductDetailsContent({
         className={`text-mobile-caption lg:text-desktop-body-s mt-4 min-w-0 items-center justify-between gap-x-2 lg:gap-x-3 border-b border-neutral-200 pb-4 text-neutral-800 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2 lg:flex lg:flex-wrap lg:gap-y-2`}
       >
         <p
-          className="flex min-w-0 items-center gap-1 max-lg:justify-self-start max-lg:rounded-lg max-lg:border max-lg:border-secondary-100 max-lg:px-2 max-lg:py-1"
+          className="flex min-w-0 items-center gap-1 max-lg:justify-self-start rounded-lg border border-secondary-100 p-1"
         >
           <span className="max-lg:text-mobile-body-s shrink-0">کد محصول:</span>
           <bdi className="max-lg:text-mobile-label-m min-w-0 break-words text-neutral-900 max-lg:truncate max-lg:whitespace-nowrap max-lg:break-normal lg:font-medium">
@@ -89,7 +89,7 @@ export default function ProductDetailsContent({
         </p>
         {hasRating ? (
           <div
-            className="flex shrink-0 items-center gap-1.5 max-lg:justify-self-end max-lg:rounded-lg max-lg:border max-lg:border-secondary-100 max-lg:px-2 max-lg:py-1"
+            className="flex shrink-0 items-center gap-1.5 max-lg:justify-self-end rounded-lg border border-secondary-100 p-1"
             aria-label={`امتیاز فروشنده: ${rating} از ۵`}
           >
             <span>{rating.toLocaleString("fa-IR")}</span>

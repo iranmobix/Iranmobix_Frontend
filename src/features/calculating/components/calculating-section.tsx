@@ -14,8 +14,8 @@ export function CalculatingSection() {
   const { mutate, data, error, isPending, reset } = useCalculateFreight();
 
   return (
-    <section className="flex flex-col gap-6 bg-neutral-100 px-4 py-10 lg:gap-6 lg:px-40 lg:py-16" dir="rtl">
-      <div className="flex flex-col gap-3 lg:gap-4">
+    <section className="flex flex-col gap-6 bg-neutral-50 px-4 py-10 lg:gap-6 lg:px-40 lg:py-16" dir="rtl">
+      <div data-landing-motion="intro" className="flex flex-col gap-3 lg:gap-4">
         <h2 className="text-mobile-h6 text-neutral-1000 lg:text-xl lg:font-semibold">
           هزینه تقریبی ارسال کالا رو همین حالا محاسبه کن!
         </h2>
@@ -26,7 +26,7 @@ export function CalculatingSection() {
         </p>
       </div>
 
-      <div className="flex w-full flex-col gap-4 rounded-md bg-white py-4 lg:gap-5 lg:py-8">
+      <div data-landing-motion="body" className="flex w-full flex-col gap-4 rounded-md bg-white py-4 lg:gap-5 lg:py-8">
         <CalculatingTypeSelector type={type} onChange={(nextType) => {
           if (nextType !== type) { reset(); setType(nextType); }
         }} />

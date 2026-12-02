@@ -1,4 +1,5 @@
 "use client";
+import type { OrderTrackingNotice } from "@/shared/utils/order-tracking";
 import PageLoading from "@/shared/components/page-loading";
 
 import { useState } from "react";
@@ -21,7 +22,9 @@ import PanelOrders from "./panel-orders";
 import AccountEditDialog from "./account-edit-dialog";
 import { useLogout } from "@/features/auth/hooks/use-logout";
 
-export default function UserPanelPage({ initialSection = "account" }: { initialSection?: PanelSection }) {
+export default function UserPanelPage({
+  initialSection = "account", initialOrderCode, paymentResult,
+}: { initialSection?: PanelSection; initialOrderCode?: string; paymentResult?: OrderTrackingNotice }) {
   const { logout, isLoggingOut } = useLogout();
   const {
     data: account,
@@ -95,7 +98,7 @@ export default function UserPanelPage({ initialSection = "account" }: { initialS
         />
         <div className="min-w-0 rounded-lg bg-white p-4 sm:p-6">
           {section === "orders" ? (
-            <PanelOrders />
+            <PanelOrders initialOrderCode={initialOrderCode} paymentResult={paymentResult} />
           ) : section === "payments" ? (
             <PanelPayments />
           ) : section === "wallet" ? (

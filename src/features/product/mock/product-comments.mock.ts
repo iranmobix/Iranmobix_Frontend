@@ -1,21 +1,7 @@
 import type { ProductCommentPreview } from "../types/domain/product-detail-comments.types";
 
-const commentText = "من از خرید این محصول خیلی راضی بودم. کیفیتش دقیقاً مطابق توضیحات بود و بسته‌بندی هم خیلی خوب انجام شده بود. از چیزی که انتظار داشتم بهتر بود و به‌موقع هم به دستم رسید.";
-
-// Temporary UI previews, independent from the backend's not-yet-defined comment items.
-export const productCommentsMock: Record<"iranmobix" | "source", ProductCommentPreview[]> = {
-  iranmobix: Array.from({length: 8}, (_, index) => ({
-    id: `iranmobix-comment-${index + 1}`,
-    author: "عباس معصومی",
-    date: "۲ شهریور ۱۴۰۵",
-    dateTime: "2026-08-24",
-    text: commentText,
-    ...(index === 1 ? {reply: {
-      author: "کارشناس، محدثه تیموری",
-      avatar: "/images/aks.png",
-      text: "سپاس از همراهی شما.",
-    }} : {}),
-  })),
+// Legacy source-site previews only; approved IranMobix comments come from the public API.
+export const productCommentsMock: Record<"source", ProductCommentPreview[]> = {
   source: Array.from({length: 8}, (_, index) => ({
     id: `source-comment-${index + 1}`,
     author: "کاربر سایت مرجع",

@@ -120,6 +120,8 @@ export function useOtpFlow() {
 
     reset,
 
+    error: step === "ENTER_IDENTIFIER" ? requestOtp.error : verifyOtp.error || resendOtp.error,
+
     isSending: requestOtp.isPending,
 
     isResending: resendOtp.isPending,

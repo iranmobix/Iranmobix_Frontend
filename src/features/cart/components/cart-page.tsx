@@ -40,6 +40,7 @@ export default function CartPage() {
   const summaryProps: CartSummaryProps | null = cart ? {
     items: cart.items,
     paymentDetails: cart.paymentDetails,
+    message: cart.message,
     dataIssues: cart.dataIssues,
     currency: cart.currency,
     totals: { quantity: cart.totalQuantity, originalSubtotal: cart.subtotal, discount: cart.discountTotal, shipping: null, total: cart.finalTotal },
@@ -74,7 +75,7 @@ export default function CartPage() {
             role="alert"
             className="text-error rounded-md bg-white p-3 text-sm"
           >
-            تغییر سبد خرید تأیید نشد؛ وضعیت سبد دوباره از بک بررسی می‌شود.
+            تغییر سبد خرید تأیید نشد؛ در حال بررسی آخرین وضعیت سبد شما هستیم.
           </p>
         )}
         {!showMock && actions.isPending && (

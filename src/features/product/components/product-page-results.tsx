@@ -41,7 +41,7 @@ export function ProductPageResults({
         <div className="py-10 text-center text-sm text-neutral-700">
           {discoveryProducts &&
           !Object.values(query).some((value) => value && value !== "newest")
-            ? "هنوز محصول پیشنهادی از سمت بک دریافت نشده است."
+            ? "در حال حاضر محصول پیشنهادی دیگری برای نمایش وجود ندارد."
             : "محصولی با این فیلترها یافت نشد"}
         </div>
       ) : (

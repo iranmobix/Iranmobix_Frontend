@@ -1,22 +1,23 @@
-export type PanelCommentStatus = "approved" | "pending" | "rejected";
+export type PanelCommentStatus = "approved" | "unapproved";
+
+export interface PanelCommentAnswer {
+  name: string;
+  text: string;
+}
+
 export interface PanelComment {
   id: string;
-  productTitle: string;
-  productImage: string | null;
-  body: string;
-  status: PanelCommentStatus | null;
-}
-// Provisional preview transport; replace when the comment API is agreed.
-export interface PanelCommentApi {
-  id: string;
-  product_title: string;
-  product_image: string | null;
+  author: string;
+  date: string;
   body: string;
   status: PanelCommentStatus;
+  answers: PanelCommentAnswer[];
 }
 
 export interface CustomerCommentApi {
-  product_name?: string | null;
-  comment?: string | null;
-  status?: string | null;
+  verified: boolean;
+  name: string;
+  date: string;
+  text: string;
+  answer: PanelCommentAnswer[];
 }

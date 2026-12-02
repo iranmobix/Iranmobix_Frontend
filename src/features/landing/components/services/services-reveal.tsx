@@ -9,6 +9,8 @@ export function ServicesReveal({ children }: { children: ReactNode }) {
   useEffect(() => {
     const section = sectionRef.current;
     if (!section || !("IntersectionObserver" in window)) return;
+    // The landing-wide scroll transition replaces this older entrance animation.
+    if (section.closest?.("[data-landing-section]")) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (motion.matches) return;
     const items = section.querySelectorAll<HTMLElement>(
