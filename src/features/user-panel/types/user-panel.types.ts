@@ -39,6 +39,7 @@ export interface PanelPersonalInfo {
 
 export interface UserPanelAccount
   extends Pick<User, "id" | "email" | "mobile">, PanelPersonalInfo {
+  accountTypeLabel?: "حقیقی" | "حقوقی" | null;
   avatarUrl: string | null;
   identityVerified: boolean;
   addresses: PanelAddress[];
@@ -68,4 +69,5 @@ export type PanelSection =
   | "wallet"
   | "tickets"
   | "comments"
+  | "remittances"
   | "favorites";

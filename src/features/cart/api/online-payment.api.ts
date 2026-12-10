@@ -1,15 +1,23 @@
-import { httpPost } from "@/shared/api";
+import { httpGet, httpPost } from "@/shared/api";
+import type { z } from "zod";
+import type { onlineStartSchema } from "../schemas/online-payment.schema";
+
 export const onlinePaymentApi = {
-  session: (orderId: number, gatewayCode?: string) =>
+  start: (input: z.infer<typeof onlineStartSchema>) =>
     httpPost<unknown>(
-      "/api/customer/orders/" + orderId + "/payment/online/session/",
-      gatewayCode ? { gateway_code: gatewayCode } : {},
+      "/api/customer/checkout/payment/" + encodeURIComponent(input.tracking_code) + "/",
+      input,
       { withCredentials: true },
+    ),
+  callback: (paymentId: number) =>
+    httpGet<unknown>(
+      "/api/customer/checkout/online-payments/" + paymentId + "/callback/",
+      { headers: { Accept: "application/json" } },
     ),
   finalize: (paymentId: number) =>
     httpPost<unknown>(
       "/api/customer/checkout/online-payments/" + paymentId + "/finalize/",
       undefined,
-      { withCredentials: true },
+      { withCredentials: true, headers: { Accept: "application/json" } },
     ),
 };

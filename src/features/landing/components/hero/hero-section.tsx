@@ -54,7 +54,7 @@ export function HeroSection() {
           </p>
           <Link
             className={`${styles.cta} bg-primary-700 text-mobile-label-m hover:bg-primary-800 lg:text-desktop-body-l text-neutral-50`}
-            href="/contact-us"
+            href="/products"
           >
             شروع واردات
             <ArrowLeft aria-hidden="true" size="1em" strokeWidth={1.6} />

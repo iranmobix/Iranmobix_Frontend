@@ -1,3 +1,5 @@
+import BanknotesIcon from "@/features/user-panel/components/banknotes-icon";
+import { useCallback } from "react";
 import type { PanelSection } from "../types/user-panel.types";
 import {
   UserRound,
@@ -19,6 +21,7 @@ const icons = {
   orders: Package,
   payments: ClipboardList,
   wallet: Wallet,
+  remittances: BanknotesIcon,
   tickets: Tickets,
   comments: MessageCircle,
   favorites: Heart,
@@ -39,8 +42,24 @@ export default function UserPanelSidebar({
   activeSection,
   onSelect,
 }: Props) {
+  const sidebarRef = useCallback((sidebar: HTMLElement | null) => {
+    const header = document.querySelector("header");
+    if (!sidebar || !header) return;
+
+    const updateOffset = () => {
+      sidebar.style.setProperty("--panel-header-height", `${header.getBoundingClientRect().height}px`);
+    };
+    updateOffset();
+    const observer = new ResizeObserver(updateOffset);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <aside className="self-start rounded-lg bg-white px-4 py-4 lg:sticky lg:top-6">
+    <aside
+      ref={sidebarRef}
+      className="hidden self-start rounded-lg bg-white lg:block px-4 py-4 lg:sticky lg:top-[calc(var(--panel-header-height,157px)+16px)] lg:max-h-[calc(100dvh-var(--panel-header-height,157px)-32px)] lg:overflow-y-auto"
+    >
       <p className="border-b border-neutral-200 pb-4 text-sm font-medium text-neutral-900">
         {name}
       </p>

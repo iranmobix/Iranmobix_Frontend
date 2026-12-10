@@ -21,7 +21,8 @@ function load(file, mocks) {
 test("the active login screen renders cart transfer instead of redirecting immediately", () => {
   const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
   const Flow = load("../components/auth-flow.tsx", {
-    "./auth-logo": { default: () => null },
+    "next/image": { default: () => null },
+    "@/features/landing/assets/Footer/logo.svg": { default: { src: "/logo.svg" } },
     "../hooks/useOtpFlow": { useOtpFlow: () => ({ step: "LOGGED_IN" }) },
     "./otp-section": { default: () => null },
     "./identity-form": { IdentityForm: () => null },

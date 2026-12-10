@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { HeaderProductsMenu } from "./header-products-menu";
+import { HeaderAboutMenu } from "./header-about-menu";
 import { HeaderSupportButton } from "./header-support-button";
 import { HeaderSupplierButton } from "./header-supplier-button";
 
@@ -17,9 +18,7 @@ export function HeaderBottom() {
         >
           خدمات ما
         </Link>
-        <p data-header-label className="text-desktop-body-m text-neutral-900">
-          درباره ما
-        </p>
+        <HeaderAboutMenu />
       </div>
       <div className="col-start-3 flex w-full max-w-[clamp(296px,calc(10vw_+_194px),336px)] min-w-0 items-center justify-between gap-2 whitespace-nowrap xl:gap-3">
         <HeaderSupplierButton />

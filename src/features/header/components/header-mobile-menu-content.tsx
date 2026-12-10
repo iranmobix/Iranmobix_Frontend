@@ -1,6 +1,7 @@
 "use client";
 
 import { HeaderProductsMenu } from "./header-products-menu";
+import { HeaderAboutMenu } from "./header-about-menu";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,12 +14,8 @@ const navigationGroups = [
     { href: "/products", label: "محصولات" },
     { href: "/#sales-experts", label: "تأمین‌کننده‌های چین و امارات" },
     { href: "/#services", label: "خدمات ما" },
-    { href: "/contact-us", label: "ثبت حواله ارزی" },
+    { href: "/remittance", label: "ثبت حواله ارزی" },
     { href: "/products?source=iranmobix", label: "نمونه واردات" },
-  ],
-  [
-    { href: "/#about-us", label: "درباره ما" },
-    { href: "/contact-us", label: "تماس با ما" },
   ],
 ];
 const menuLinkClass =
@@ -112,6 +109,7 @@ export function HeaderMobileMenuContent({
             )}
           </div>
         ))}
+        <div className="py-4"><HeaderAboutMenu mobile onNavigate={onNavigate} /></div>
       </nav>
     </>
   );

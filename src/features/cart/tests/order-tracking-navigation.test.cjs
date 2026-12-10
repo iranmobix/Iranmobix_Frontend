@@ -51,22 +51,46 @@ test("wallet and receipt success navigate, while failed submissions and unconfir
  }
 });
 
-test("online return navigates only after successful finalize and preserves the existing finalize call",()=>{
- for(const success of [true,false]){
- const effects=[],mutations=[];
- const Return=load("../components/checkout/checkout-online-return.tsx",{
- react:{...React,useRef:()=>({current:null}),useEffect:fn=>effects.push(fn)},
- "@tanstack/react-query":{useMutation:()=>({data:{success,tracking_code:"order"},mutate:id=>mutations.push(id)})},
- "@/features/auth/hooks/use-access-token":{useAccessToken:()=>"access"},
- "./checkout-order-tracking-redirect":{default:"tracking-redirect"},
- "../../utils/online-payment.utils":{onlineReturnUrl:id=>"/return?payment_id="+id},
- axios:{default:{isAxiosError:()=>false}},
+test("online return accepts only finalized results from the current login before loading the order", () => {
+ for (const scenario of ["finalized", "unverified", "stale-session"]) {
+ const effects = [], mutations = [];
+ const data = {success: scenario !== "unverified", status: scenario === "unverified" ? "pending" : "finalized", tracking_code: "order"};
+ const Return = load("../components/checkout/checkout-online-return.tsx", {
+ react: {...React, useRef: () => ({current: null}), useEffect: fn => effects.push(fn)},
+ "@tanstack/react-query": {useMutation: () => ({
+   data, variables: {paymentId: 42, sessionId: scenario === "stale-session" ? "old-session" : "session"},
+   mutate: input => mutations.push(input),
+ })},
+ "@/features/auth/hooks/use-access-token": {useAccessToken: () => "access"},
+ "@/features/auth/utils/token-storage": {tokenStorage: {getSessionId: () => "session"}},
+ "./checkout-finalized-online-order": {default: "finalized-order"},
+ "../../utils/online-payment.utils": {onlineReturnUrl: id => "/return?payment_id=" + id},
+ axios: {default: {isAxiosError: () => false}},
  }).default;
- const view=Return({paymentId:42});effects.forEach(fn=>fn());
- assert.deepEqual(mutations,[42]);
- assert.equal(view.type,success?"tracking-redirect":"div");
- if(success){assert.equal(view.props.trackingCode,"order");assert.equal(view.props.notice,"online");}
+ const view = Return({paymentId: 42}); effects.forEach(fn => fn());
+ assert.deepEqual(mutations, [{paymentId: 42, sessionId: "session"}]);
+ assert.equal(view.type, scenario === "finalized" ? "finalized-order" : "div");
+ if (scenario === "finalized") assert.equal(view.props.trackingCode, "order");
  }
+});
+
+test("finalized order loading fetches the authenticated order and retries only the read on failure", async () => {
+ let options, reads = 0;
+ const Finalized = load("../components/checkout/checkout-finalized-online-order.tsx", {
+ "@tanstack/react-query": {useQuery: value => {
+   options = value;
+   return {isPending: false, isSuccess: false, error: new Error("Read failed"), refetch: () => {reads++;}};
+ }},
+ "@/features/user-panel/api/customer-orders.api": {customerOrdersApi: {get: async (code, signal) => ({order_code: code, signal})}},
+ "@/shared/utils/user-facing-error": {getUserFacingError: () => "Read failed"},
+ "@/components/ui/button": {Button: "button"},
+ "./checkout-order-tracking-redirect": {default: "tracking-redirect"},
+ }).default;
+ const view = Finalized({trackingCode: "order", sessionId: "session"});
+ assert.equal(options.retry, false);
+ assert.equal((await options.queryFn({signal: "signal"})).order_code, "order");
+ nodes(view).find(node => node.type === "button").props.onClick();
+ assert.equal(reads, 1);
 });
 
 test("panel route preserves the target order and rejects unknown result notices",async()=>{

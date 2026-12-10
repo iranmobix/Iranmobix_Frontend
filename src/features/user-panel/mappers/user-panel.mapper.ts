@@ -3,7 +3,7 @@ import type {
   PanelFavoriteApi,
 } from "../types/panel-favorite.types";
 import { mapProductListItem } from "@/features/product/mappers/product-list.mapper";
-import type { ProductListItemApi } from "@/features/product/types/api/product-list-api.types";
+import { mapStorefrontCard } from "@/features/product/mappers/storefront-card.mapper";
 import type {
   CustomerCommentApi,
   PanelComment,
@@ -38,12 +38,21 @@ import type {
 } from "../types/user-panel-api.types";
 import type { UserPanelAccount } from "../types/user-panel.types";
 
+const accountTypeLabels: Record<string, "حقیقی" | "حقوقی"> = {
+  real: "حقیقی",
+  individual: "حقیقی",
+  "حقیقی": "حقیقی",
+  legal: "حقوقی",
+  "حقوقی": "حقوقی",
+};
+
 export function mapUserPanelAccount(
   response: UserPanelAccountApi,
 ): UserPanelAccount {
   return {
     id: response.id,
     accountType: response.account_type,
+    accountTypeLabel: accountTypeLabels[response.account_type] ?? null,
     isForeignNational: response.is_foreign_national,
     firstName: response.first_name,
     lastName: response.last_name,
@@ -99,6 +108,7 @@ export function mapCustomerProfile(response: CustomerProfileApi): UserPanelAccou
   return {
     id: 0,
     accountType: isLegal ? "legal" : "individual",
+    accountTypeLabel: accountTypeLabels[accountType ?? ""] ?? null,
     isForeignNational: response.national_code === "تبعه خارجی",
     firstName: response.first_name ?? (isLegal ? response.company_name : "") ?? "",
     lastName: response.last_name ?? "",
@@ -222,7 +232,7 @@ export function mapCustomerPayment(
   return {
     id: `${date ?? "payment"}-${time ?? index}-${index}`,
     amount: response.price?.trim() ?? "",
-    currency: null,
+    currency: response.currency?.trim().toUpperCase() || null,
     methodLabel: response.payment_method?.trim() || "در دسترس نیست",
     paidAt: date,
     paidTime: time,
@@ -447,8 +457,11 @@ export function mapPanelFavorite(response: PanelFavoriteApi): PanelFavorite {
   };
 }
 
-export function mapCustomerFavorite(response: ProductListItemApi): PanelFavorite {
-  const product = mapProductListItem(response);
+export function mapCustomerFavorite(response: unknown): PanelFavorite {
+  const product =
+    typeof response === "object" && response !== null && "price" in response
+      ? mapProductListItem(response)
+      : mapStorefrontCard(response);
   return {
     id: product.slug,
     slug: product.slug,

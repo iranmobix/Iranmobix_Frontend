@@ -152,22 +152,15 @@ export default function AccountInfo({ account, onEdit, onAvatar }: Props) {
       )}
       <section aria-labelledby="personal-info-heading">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1
-              id="personal-info-heading"
-              className="text-sm font-medium text-neutral-900"
-            >
+          <div className="flex items-center gap-2">
+            <h1 id="personal-info-heading" className="text-sm font-medium text-neutral-900">
               اطلاعات شخصی
             </h1>
-            <span
-              className={`rounded px-2 py-0.5 text-[10px] ${account.identityVerified ? "bg-success/10 text-success" : "bg-primary-50 text-primary-700"}`}
-            >
-              {account.profileSource === "backend"
-                ? "وضعیت تأیید مشخص نیست"
-                : account.identityVerified
-                  ? "تأیید شده"
-                  : "تأیید نشده"}
-            </span>
+            {account.accountTypeLabel && (
+              <span className="rounded bg-primary-50 px-2 py-1 text-mobile-caption text-primary-700">
+                {account.accountTypeLabel}
+              </span>
+            )}
           </div>
           <button
             type="button"

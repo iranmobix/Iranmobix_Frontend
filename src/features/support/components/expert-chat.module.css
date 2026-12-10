@@ -1,0 +1,11 @@
+.launcher {
+  position: fixed;
+  left: max(24px, env(safe-area-inset-left, 0px));
+  bottom: max(40px, env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  display: flex;
+  max-width: calc(100vw - 32px);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}

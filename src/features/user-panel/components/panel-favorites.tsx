@@ -1,18 +1,14 @@
 "use client";
 import PageLoading from "@/shared/components/page-loading";
 import { useState } from "react";
-import { Dialog } from "radix-ui";
-import { Heart, X } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePanelFavorites } from "../hooks/use-panel-favorites";
-import { formatPanelMoney } from "../utils/panel-display.utils";
 import PanelFavoriteCard from "./panel-favorite-card";
 export default function PanelFavorites() {
   const query = usePanelFavorites();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const favorites = query.data ?? [];
-  const selected = favorites.find((item) => item.id === selectedId);
   return (
     <section aria-labelledby="panel-favorites-heading">
       <h1
@@ -52,7 +48,6 @@ export default function PanelFavorites() {
             <li key={product.id} className="min-w-0">
               <PanelFavoriteCard
                 product={product}
-                onDetails={() => setSelectedId(product.id)}
                 onRemove={() =>
                   void query
                     .remove(product.slug)
@@ -64,59 +59,6 @@ export default function PanelFavorites() {
           ))}
         </ul>
       )}
-      <Dialog.Root
-        open={Boolean(selected)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedId(null);
-        }}
-      >
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 modal-backdrop" />
-          <Dialog.Content
-            dir="rtl"
-            className="fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg bg-white p-6 shadow-xl"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <Dialog.Title className="text-sm font-medium">
-                جزئیات محصول
-              </Dialog.Title>
-              <Dialog.Close
-                aria-label="بستن"
-                className="rounded p-1 text-primary-500 focus-visible:ring-2 focus-visible:ring-primary-300"
-              >
-                <X size={18} />
-              </Dialog.Close>
-            </div>
-            <Dialog.Description className="sr-only">
-              اطلاعات محصول انتخاب‌شده در مورد علاقه‌ها
-            </Dialog.Description>
-            {selected && (
-              <div className="mt-4 space-y-3 text-xs leading-6">
-                <h2 dir="ltr" className="text-left">
-                  {selected.title}
-                </h2>
-                <p>
-                  قیمت: <bdi>{selected.priceCny ? `¥${formatPanelMoney(selected.priceCny, "")}` : "در دسترس نیست"}</bdi>
-                </p>
-                <p>
-                  معادل: {selected.priceToman !== null ? formatPanelMoney(selected.priceToman, "IRT") : "در دسترس نیست"}
-                </p>
-                <p>
-                  فروشنده: <bdi>{selected.sellerName}</bdi>
-                </p>
-                <a
-                  href={selected.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block text-primary-500"
-                >
-                  مشاهده سایت مرجع
-                </a>
-              </div>
-            )}
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
     </section>
   );
 }

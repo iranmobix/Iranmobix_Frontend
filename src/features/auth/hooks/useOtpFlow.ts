@@ -1,3 +1,4 @@
+import { disconnectCustomerChat } from "@/features/support/services/chat-binding-session";
 import { useState } from "react";
 import { useRequestOtp } from "../hooks/useRequestOtp";
 import { useResendOtp } from "../hooks/useResendOtp";
@@ -39,7 +40,10 @@ export function useOtpFlow() {
   });
 
   const verifyOtp = useVerifyOtp({
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
+      const previousSession = tokenStorage.getSessionId();
+      await disconnectCustomerChat();
+      if (tokenStorage.getSessionId() !== previousSession) throw new Error("حساب کاربری تغییر کرده است. دوباره وارد شوید.");
       tokenStorage.setAccessToken(data.access);
 
       tokenStorage.setRefreshToken(data.refresh);

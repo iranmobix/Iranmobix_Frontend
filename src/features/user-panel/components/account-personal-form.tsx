@@ -4,7 +4,8 @@ import { Globe2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { latinDigits } from "../utils/panel-form.utils";
-import { validatePanelPersonalInfo } from "../utils/panel-personal.utils";
+import { FIRST_BIRTH_YEAR, getLastBirthDay, getPersianDate, validatePanelPersonalInfo } from "../utils/panel-personal.utils";
+import AccountBirthDateFields from "./account-birth-date-fields";
 import type {
   PanelCompanyInfo,
   PanelPersonalInfo,
@@ -98,9 +99,17 @@ export default function AccountPersonalForm({
     company: account.company ? { ...account.company } : { ...emptyCompany },
     identityDocument: account.identityDocument ?? null,
   });
+  const [today] = useState(getPersianDate);
   const [date, setDate] = useState(() => {
-    const [year = "", month = "", day = ""] = account.birthDate.split("/");
-    return { year, month, day };
+    const [year, month, day] = latinDigits(account.birthDate.trim()).split("/").map(Number);
+    const validYear = year >= FIRST_BIRTH_YEAR && year <= today.year;
+    const validMonth = validYear && month >= 1 && month <= (year === today.year ? today.month : 12);
+    const validDay = validMonth && day >= 1 && day <= getLastBirthDay(year, month, today);
+    return {
+      year: validYear ? String(year) : "",
+      month: validMonth ? String(month) : "",
+      day: validDay ? String(day) : "",
+    };
   });
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -116,11 +125,11 @@ export default function AccountPersonalForm({
         ? ""
         : latinDigits(draft.nationalCode.trim()),
       birthDate:
-        latinDigits(date.year) +
+        date.year +
         "/" +
-        latinDigits(date.month).padStart(2, "0") +
+        date.month.padStart(2, "0") +
         "/" +
-        latinDigits(date.day).padStart(2, "0"),
+        date.day.padStart(2, "0"),
       company: Object.fromEntries(
         Object.entries(draft.company ?? emptyCompany).map(([key, value]) => [
           key,
@@ -407,37 +416,7 @@ export default function AccountPersonalForm({
               )}
             </div>
           )}
-          <fieldset className="mt-5">
-            <legend className="mb-2 text-[11px] text-neutral-900">
-              تاریخ تولد
-              <span className="text-error" aria-hidden="true">
-                *
-              </span>
-            </legend>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { name: "day", label: "روز", max: 2 },
-                { name: "month", label: "ماه", max: 2 },
-                { name: "year", label: "سال", max: 4 },
-              ].map((field) => (
-                <label key={field.name}>
-                  <span className="sr-only">{field.label} تولد</span>
-                  <Input
-                    name={field.name}
-                    value={date[field.name as keyof typeof date]}
-                    onChange={(event) =>
-                      setDate({ ...date, [field.name]: event.target.value })
-                    }
-                    placeholder={field.label}
-                    maxLength={field.max}
-                    inputMode="numeric"
-                    required
-                    className={inputClass}
-                  />
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <AccountBirthDateFields value={date} today={today} onChange={setDate} />
         </>
       )}
       {error && (

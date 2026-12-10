@@ -6,6 +6,7 @@ export const PANEL_NAVIGATION = [
   { id: "orders", label: "سفارش‌ها" },
   { id: "payments", label: "پرداخت‌ها" },
   { id: "wallet", label: "کیف پول" },
+  { id: "remittances", label: "حواله‌های ارزی" },
   { id: "tickets", label: "تیکت‌ها" },
   { id: "comments", label: "دیدگاه‌های ثبت‌شده" },
   { id: "favorites", label: "مورد علاقه‌ها" },
@@ -31,6 +32,7 @@ export function isAvailablePanelSection(id: string): id is PanelSection {
     id === "orders" ||
     id === "payments" ||
     id === "wallet" ||
+    id === "remittances" ||
     id === "tickets" ||
     id === "comments" ||
     id === "favorites"
@@ -39,7 +41,7 @@ export function isAvailablePanelSection(id: string): id is PanelSection {
 
 export const PANEL_WALLET_QUERY_KEY = ["user-panel", "wallet"] as const;
 
-export const PANEL_TICKETS_QUERY_KEY = ["user-panel", "mock-tickets"] as const;
+export const PANEL_TICKETS_QUERY_KEY = ["user-panel", "tickets"] as const;
 
 export const PANEL_COMMENTS_QUERY_KEY = [
   "user-panel",

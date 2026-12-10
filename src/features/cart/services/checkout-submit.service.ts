@@ -6,12 +6,6 @@ const schema = z.object({
   payment_type: z.enum(["online", "wallet", "offline", "hawala"]),
   contract_accepted: z.literal(true),
   coupon_code: z.string().optional(),
-  gateway_code: z
-    .string()
-    .min(1)
-    .max(50)
-    .regex(/^[-a-zA-Z0-9_]+$/)
-    .optional(),
   final_amount: z.string().regex(/^\d+(\.\d+)?$/),
 });
 export type CheckoutSubmitInput = z.infer<typeof schema>;

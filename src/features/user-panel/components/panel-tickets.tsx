@@ -1,10 +1,11 @@
 "use client";
 import PageLoading from "@/shared/components/page-loading";
+import { getUserFacingError } from "@/shared/utils/user-facing-error";
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { usePanelTickets } from "../hooks/use-panel-tickets";
+import { panelTicketDetailKey, usePanelTickets } from "../hooks/use-panel-tickets";
 import { userPanelService } from "../services/user-panel.service";
 import { formatPanelDate } from "../utils/panel-display.utils";
 import { PANEL_TICKET_STATUSES as statusLabels } from "../constants/panel-ticket.constants";
@@ -25,12 +26,12 @@ export default function PanelTickets() {
   );
   const selected = tickets.find((ticket) => ticket.id === selectedId);
   const detailQuery = useQuery({
-    queryKey: ["user-panel", "ticket-detail", selected?.code],
-    queryFn: () => {
+    queryKey: panelTicketDetailKey(query.sessionId, selected?.code),
+    queryFn: ({ signal }) => {
       if (!selected) throw new Error("تیکتی انتخاب نشده است.");
-      return userPanelService.getTicket(selected.code, selected);
+      return userPanelService.getTicket(selected.code, selected, signal);
     },
-    enabled: Boolean(selected?.fromBackend && selected.code),
+    enabled: Boolean(query.sessionId && selected?.code),
     staleTime: 60_000,
     retry: false,
   });
@@ -39,13 +40,13 @@ export default function PanelTickets() {
       <PanelTicketDetails
         key={selected.id}
         ticket={detailQuery.data ?? selected}
-        pending={query.reply.isPending}
+        pending={query.isReplying}
         detailPending={detailQuery.isFetching && !detailQuery.data}
         detailError={detailQuery.isError}
         onRetry={() => void detailQuery.refetch()}
         onBack={() => setSelectedId(null)}
         onReply={async (input) => {
-          await query.reply.mutateAsync({
+          await query.reply({
             ticket: selected,
             message: input.message,
             file: input.file,
@@ -56,13 +57,13 @@ export default function PanelTickets() {
   if (creating)
     return (
       <PanelTicketForm
-        pending={query.create.isPending}
+        pending={query.isCreating}
         onCancel={() => setCreating(false)}
         onSend={async (input) => {
-          await query.create.mutateAsync(input);
+          await query.create(input);
           setCreating(false);
           setSearch("");
-          setNotice("تیکت جدید در پیش‌نمایش ثبت شد.");
+          setNotice("تیکت جدید ثبت شد.");
         }}
       />
     );
@@ -114,12 +115,12 @@ export default function PanelTickets() {
       )}
       {query.isPending ? (
         <PageLoading title="در حال دریافت تیکت‌ها…" description="درخواست‌های پشتیبانی شما در حال دریافت هستند." />
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <div
           role="alert"
           className="flex min-h-64 flex-col items-center justify-center gap-4 text-sm"
         >
-          <p>دریافت تیکت‌ها ناموفق بود.</p>
+          <p>{getUserFacingError(query.error, "دریافت تیکت‌ها ناموفق بود.")}</p>
           <Button onClick={() => void query.refetch()}>تلاش مجدد</Button>
         </div>
       ) : visible.length === 0 ? (

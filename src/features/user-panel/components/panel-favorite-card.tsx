@@ -1,6 +1,8 @@
 import ProductCard from "@/features/product/components/product-card/product-card";
 import type { Product } from "@/features/product/types/domain/product.types";
 import Image from "next/image";
+import Link from "next/link";
+import { getProductDetailsHref } from "@/features/product/utils/product-path";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -14,11 +16,9 @@ import { formatPanelMoney } from "../utils/panel-display.utils";
 export default function PanelFavoriteCard({
   product,
   onRemove,
-  onDetails,
 }: {
   product: PanelFavorite;
   onRemove: () => void;
-  onDetails: () => void;
 }) {
   const number = (value: string | null): number | null => {
     if (value === null || !value.trim()) return null;
@@ -26,6 +26,7 @@ export default function PanelFavoriteCard({
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
   };
   const toman = number(product.priceToman);
+  const detailsHref = getProductDetailsHref(product.slug);
   const cardProduct: Product = {
     id: Number(product.id) || 0,
     slug: product.slug,
@@ -63,28 +64,29 @@ export default function PanelFavoriteCard({
         <ProductCard
           product={cardProduct}
           variant="bordered"
-          onDetailsClick={onDetails}
         />
         <button
           type="button"
           onClick={onRemove}
           aria-label={"حذف " + product.title + " از مورد علاقه‌ها"}
-          className="absolute right-2 bottom-2 rounded bg-white p-1 text-red-500 focus-visible:ring-2 focus-visible:ring-red-300"
+          className="absolute right-2 bottom-2 z-10 rounded bg-white p-1 text-red-500 focus-visible:ring-2 focus-visible:ring-red-300"
         >
           <Trash2 size={15} aria-hidden="true" />
         </button>
       </div>
       <article
-        className="border-primary-100 flex h-full min-w-0 flex-col rounded-md border p-3 lg:hidden"
+        className="border-primary-100 relative flex h-full min-w-0 flex-col rounded-md border p-3 lg:hidden"
         aria-labelledby={"favorite-" + product.id}
       >
+        <Link
+          href={detailsHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={"مشاهده جزئیات " + product.title}
+          className="focus-visible:ring-primary-500 absolute inset-0 z-10 cursor-pointer rounded-md focus-visible:ring-2 focus-visible:outline-none"
+        />
         <div className="relative overflow-hidden rounded bg-neutral-100">
-          <button
-            type="button"
-            onClick={onDetails}
-            aria-label={"مشاهده جزئیات " + product.title}
-            className="focus-visible:ring-primary-500 block aspect-square w-full focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-          >
+          <div className="aspect-square w-full">
             {product.image ? (
               <Image
                 src={product.image}
@@ -102,12 +104,12 @@ export default function PanelFavoriteCard({
                 </span>
               </span>
             )}
-          </button>
+          </div>
           <a
             href={product.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="focus-visible:ring-primary-500 absolute top-2 left-2 flex items-center gap-1 rounded bg-white/90 px-1.5 py-1 text-[10px] text-neutral-800 focus-visible:ring-2"
+            className="focus-visible:ring-primary-500 absolute top-2 left-2 z-20 flex items-center gap-1 rounded bg-white/90 px-1.5 py-1 text-[10px] text-neutral-800 focus-visible:ring-2"
             aria-label={"سایت مرجع " + product.title}
           >
             <span
@@ -141,13 +143,7 @@ export default function PanelFavoriteCard({
           dir="ltr"
           className="mt-3 min-h-10 text-left text-xs leading-5 font-normal text-neutral-900"
         >
-          <button
-            type="button"
-            onClick={onDetails}
-            className="focus-visible:ring-primary-300 text-left focus-visible:ring-2"
-          >
-            {product.title}
-          </button>
+          {product.title}
         </h2>
         <p
           dir="ltr"
@@ -182,19 +178,15 @@ export default function PanelFavoriteCard({
           dir="ltr"
           className="mt-auto flex items-center justify-between pt-3"
         >
-          <button
-            type="button"
-            onClick={onDetails}
-            className="text-primary-500 focus-visible:ring-primary-300 flex items-center gap-1 rounded text-xs focus-visible:ring-2"
-          >
+          <span className="text-primary-500 flex items-center gap-1 rounded text-xs">
             <ArrowLeft size={14} aria-hidden="true" />
             جزئیات
-          </button>
+          </span>
           <button
             type="button"
             onClick={onRemove}
             aria-label={"حذف " + product.title + " از مورد علاقه‌ها"}
-            className="rounded p-1 text-red-500 focus-visible:ring-2 focus-visible:ring-red-300"
+            className="relative z-20 rounded p-1 text-red-500 focus-visible:ring-2 focus-visible:ring-red-300"
           >
             <Trash2 size={15} aria-hidden="true" />
           </button>

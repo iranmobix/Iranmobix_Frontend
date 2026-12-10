@@ -1,0 +1,115 @@
+.page {
+  min-height: 76vh;
+  padding: 32px 24px 64px;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+}
+.page::before,
+.page::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: -65%;
+  width: 70%;
+  height: 170%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-primary-400) 7.843137%, transparent);
+  filter: blur(200px);
+}
+.page::before { left: -40%; }
+.page::after { right: -35%; }
+.progress { max-width: 1000px; margin: 0 auto 60px; }
+.progress ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0; list-style: none; }
+.progress li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--color-neutral-700); font-size: var(--text-desktop-body-s); font-weight: var(--text-desktop-body-s--font-weight); line-height: var(--text-desktop-body-s--line-height); letter-spacing: var(--text-desktop-body-s--letter-spacing); padding-inline: 8px; }
+.progress li:not(:last-child)::after { content: ""; position: absolute; top: 7px; inset-inline-start: 50%; width: 100%; border-top: 1px dashed var(--color-neutral-600); }
+.progress li[data-complete="true"]::after { border-color: var(--color-primary-600); }
+.dot, .completeDot { position: relative; z-index: 1; width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 50%; background: var(--color-neutral-50); }
+.completeDot { background: var(--color-primary-700); border-color: var(--color-primary-700); }
+.progress .activeStep { color: var(--color-primary-700); }
+.layout { grid-template-areas: "introduction card" "guide card"; grid-template-rows: auto 1fr; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 36px clamp(40px, 8vw, 112px); max-width: 1200px; margin: auto; }
+.introduction { grid-area: introduction; text-align: right; padding-top: 4px; }
+.guide { grid-area: guide; }
+.introduction h1 { margin-bottom: 12px; font-size: var(--text-desktop-h5); font-weight: var(--text-desktop-h5--font-weight); line-height: var(--text-desktop-h5--line-height); letter-spacing: var(--text-desktop-h5--letter-spacing); color: var(--color-primary-800); }
+.introduction > p {   text-align: justify; font-size: var(--text-desktop-body-m); font-weight: var(--text-desktop-body-m--font-weight); line-height: var(--text-desktop-body-m--line-height); letter-spacing: var(--text-desktop-body-m--letter-spacing); color: var(--color-neutral-900); }
+.guide h2 { margin-top: 0; margin-bottom: 16px; font-size: var(--text-desktop-h6); font-weight: var(--text-desktop-h6--font-weight); line-height: var(--text-desktop-h6--line-height); letter-spacing: var(--text-desktop-h6--letter-spacing); color: var(--color-neutral-1000); }
+.instructions { padding-inline-start: 20px;   text-align: justify; list-style-type: persian; font-size: var(--text-desktop-body-m); font-weight: var(--text-desktop-body-m--font-weight); line-height: var(--text-desktop-body-m--line-height); letter-spacing: var(--text-desktop-body-m--letter-spacing); color: var(--color-neutral-900); }
+.instructions li::marker { color: var(--color-primary-500); }
+.card { grid-area: card; border: 1px solid white; border-radius: 8px; padding: 16px 20px; background: color-mix(in srgb, white 65%, transparent); }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--color-neutral-300); margin-bottom: 24px; }
+.tabs button { cursor: pointer; min-height: 48px; padding: 4px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: var(--text-mobile-label-l); font-weight: var(--text-mobile-label-l--font-weight); line-height: var(--text-mobile-label-l--line-height); letter-spacing: var(--text-mobile-label-l--letter-spacing); color: var(--color-neutral-1000); }
+.tabs button[aria-selected="true"] { border-color: var(--color-primary-500); color: var(--color-primary-500); }
+.tabs button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: -3px; }
+.fields { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.fields label:not(.upload) { display: block;   margin-bottom: 8px; font-size: var(--text-desktop-label-m); font-weight: var(--text-desktop-label-m--font-weight); line-height: var(--text-desktop-label-m--line-height); letter-spacing: var(--text-desktop-label-m--letter-spacing); color: var(--color-neutral-1000); }
+.fields label > span[aria-hidden] { color: var(--color-error); }
+.fields input:not([type="file"]) { display: block; width: 100%; min-width: 0; height: 38px; border-radius: var(--radius-md); border: 1px solid var(--color-neutral-400); background: transparent; padding: 8px;   outline: none; font-size: var(--text-desktop-label-m); font-weight: var(--text-desktop-label-m--font-weight); line-height: var(--text-desktop-label-m--line-height); letter-spacing: var(--text-desktop-label-m--letter-spacing); color: var(--color-neutral-800); }
+.fields input::placeholder { font-size: var(--text-desktop-label-m); font-weight: var(--text-desktop-label-m--font-weight); line-height: var(--text-desktop-label-m--line-height); letter-spacing: var(--text-desktop-label-m--letter-spacing); color: var(--color-neutral-600); }
+.fields input:focus { border-color: var(--color-primary-500); }
+.fields input[aria-invalid="true"] { border-color: var(--color-error); }
+.recipient { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.phone { display: flex; align-items: stretch; }
+.phone input { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
+.phone > span { display: flex; align-items: center; gap: 4px; padding: 8px; background: var(--color-neutral-200); border: 1px solid var(--color-neutral-400); border-inline-end: 0; border-radius: var(--radius-md) 0 0 var(--radius-md); font-size: 10px; white-space: nowrap; }
+.upload { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 92px; border: 1px dashed var(--color-primary-300); border-radius: var(--radius-md); padding: 16px 8px; cursor: pointer; font-size: var(--text-desktop-body-s); font-weight: var(--text-desktop-body-s--font-weight); line-height: var(--text-desktop-body-s--line-height); letter-spacing: var(--text-desktop-body-s--letter-spacing); color: var(--color-neutral-800); }
+.idCardUpload { min-height: 168px; }
+.upload svg { flex-shrink: 0; color: var(--color-primary-500); }
+.upload strong { font-size: var(--text-desktop-body-s); font-weight: var(--text-desktop-body-s--font-weight); line-height: var(--text-desktop-body-s--line-height); letter-spacing: var(--text-desktop-body-s--letter-spacing); color: var(--color-primary-500); }
+.upload:hover { background: var(--color-primary-50); }
+.fields input[type="file"]:focus-visible + .upload { outline: 2px solid var(--color-primary-500); outline-offset: 3px; }
+.filename { display: block; overflow-wrap: anywhere; }
+.fileHelp { margin-top: 6px; font-size: 10px; color: var(--color-neutral-700); }
+.removeFile { cursor: pointer; font-size: var(--text-desktop-caption); color: var(--color-primary-600); margin-top: 4px; }
+.error { margin-top: 6px; font-size: var(--text-desktop-caption); line-height: 1.8; color: var(--color-error); }
+.submit { width: 100%; height: 40px;  background: var(--color-primary-700); font-size: var(--text-desktop-body-m); font-weight: var(--text-desktop-body-m--font-weight); line-height: var(--text-desktop-body-m--line-height); letter-spacing: var(--text-desktop-body-m--letter-spacing); color: #FFFFFF; }
+@media (max-width: 1023px) {
+  .page { padding: 24px 16px 32px; }
+  .page > .progress { display: none; }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "introduction" "card" "guide";
+    grid-template-rows: auto;
+    gap: 24px;
+    max-width: 620px;
+  }
+  .introduction { padding-top: 0; }
+  .introduction h1 {
+    margin-bottom: 12px; font-size: var(--text-mobile-h5); font-weight: var(--text-mobile-h5--font-weight); line-height: var(--text-mobile-h5--line-height); letter-spacing: var(--text-mobile-h5--letter-spacing); color: var(--color-primary-800);
+  }
+  .introduction > p { font-size: var(--text-mobile-body-s); font-weight: var(--text-mobile-body-s--font-weight); line-height: var(--text-mobile-body-s--line-height); letter-spacing: var(--text-mobile-body-s--letter-spacing); color: var(--color-neutral-900);
+  }
+  .guide h2 {
+    margin: 0 0 16px; font-size: var(--text-mobile-h6); font-weight: var(--text-mobile-h6--font-weight); line-height: var(--text-mobile-h6--line-height); letter-spacing: var(--text-mobile-h6--letter-spacing); color: var(--color-neutral-1000);
+  }
+  .instructions { font-size: var(--text-mobile-body-s); font-weight: var(--text-mobile-body-s--font-weight); line-height: var(--text-mobile-body-s--line-height); letter-spacing: var(--text-mobile-body-s--letter-spacing); color: var(--color-neutral-900);
+  }
+  .card { padding: 12px 16px 16px; }
+  .tabs button {
+    min-height: 40px; font-size: var(--text-mobile-label-m); font-weight: var(--text-mobile-label-m--font-weight); line-height: var(--text-mobile-label-m--line-height); letter-spacing: var(--text-mobile-label-m--letter-spacing); color: var(--color-neutral-1000);
+  }
+  .fields { gap: 24px; }
+  .recipient { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .recipient > div:first-child { order: 2; }
+  .recipient > div:last-child { order: 1; }
+  .fields input:not([type="file"]) { height: 40px; font-size: var(--text-mobile-label-m); font-weight: var(--text-mobile-label-m--font-weight); line-height: var(--text-mobile-label-m--line-height); letter-spacing: var(--text-mobile-label-m--letter-spacing); color: var(--color-neutral-800); }
+  .upload { min-height: 96px; padding: 16px 8px; }
+  .idCardUpload { min-height: 168px; }
+  .upload svg { width: 32px; height: 32px; }
+  .fileHelp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tabs button[aria-selected="true"] { color: var(--color-primary-500); }
+  .fields label:not(.upload) { font-size: var(--text-mobile-label-m); font-weight: var(--text-mobile-label-m--font-weight); line-height: var(--text-mobile-label-m--line-height); letter-spacing: var(--text-mobile-label-m--letter-spacing); color: var(--color-neutral-1000); }
+  .fields input::placeholder { font-size: var(--text-mobile-label-m); font-weight: var(--text-mobile-label-m--font-weight); line-height: var(--text-mobile-label-m--line-height); letter-spacing: var(--text-mobile-label-m--letter-spacing); color: var(--color-neutral-600); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tabs button, .upload { transition: background-color 150ms, color 150ms, border-color 150ms; }
+}

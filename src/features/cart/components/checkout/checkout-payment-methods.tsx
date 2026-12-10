@@ -1,4 +1,5 @@
-import { CreditCard, Landmark, Wallet } from "lucide-react";
+import BanknotesIcon from "@/features/user-panel/components/banknotes-icon";
+import { CreditCard, Wallet } from "lucide-react";
 import { useId } from "react";
 import type {
   CheckoutPayment,
@@ -11,7 +12,7 @@ const methods = [
   { id: "online", label: "پرداخت آنلاین", icon: CreditCard },
   { id: "wallet", label: "کیف پول ایران‌موبیکس", icon: Wallet },
   { id: "bank-transfer", label: "کارت به کارت یا شبا", icon: CreditCard },
-  { id: "foreign-transfer", label: "حواله ارزی", icon: Landmark },
+  { id: "foreign-transfer", label: "حواله ارزی", icon: BanknotesIcon },
 ] as const;
 
 type CheckoutPaymentMethodsProps = {

@@ -1026,35 +1026,40 @@ test("shared product carousel stops at both boundaries and hides unavailable arr
   assert.equal(children[1],false);assert.equal(children[2],false);
 });
 
-test("detail breadcrumbs prefer Persian, fall back to English and keep real category links",()=>{
-  const build=harness().load("utils/build-product-detail-breadcrumb").buildProductDetailBreadcrumb;
-  const product={title:"Generic title",englishTitle:"English product",persianTitle:" ",category:{id:1925,name:"دسته محصول"}};
-  let crumbs=build(product);
-  assert.equal(crumbs.at(-1).label,"English product");
-  assert.equal(crumbs[2].href,"/products?category=1925&sort=newest");
-  crumbs=build({...product,persianTitle:" عنوان فارسی "});
-  assert.equal(crumbs.at(-1).label,"عنوان فارسی");
-  assert.equal(build({title:"Existing native title",category:null}).at(-1).label,"Existing native title");
+test("detail breadcrumbs show home and the category without the catalog label or product title", () => {
+  const h = harness({ "next/link": { default: "a" } });
+  const build = h.load("utils/build-product-detail-breadcrumb").buildProductDetailBreadcrumb;
+  const Breadcrumb = h.load("../../shared/components/breadcrumb/breadcrumb").default;
+  const product = {
+    title: "Generic title",
+    englishTitle: "English product",
+    persianTitle: "عنوان فارسی",
+    category: { id: 1925, name: "کیف دوربین" },
+  };
+  const items = build(product);
+  assert.deepEqual(Array.from(items, ({ label }) => label), ["ایران موبیکس", "کیف دوربین"]);
+  const html = renderToStaticMarkup(React.createElement(Breadcrumb, { items, variant: "product-detail" }));
+  assert.match(html, /href="\/products\?category=1925&amp;sort=newest"[^>]*>کیف دوربین<\/a>/);
+  assert.doesNotMatch(html, /aria-current|Generic title|English product|عنوان فارسی|>محصولات</);
+  const catalogHtml = renderToStaticMarkup(React.createElement(Breadcrumb, { items }));
+  assert.match(catalogHtml, /aria-current="page"[^>]*>کیف دوربین<\/span>/);
 });
 
-test("progressive import breadcrumbs switch to translated titles without backend-facing messages",()=>{
-  const h=harness(),build=h.load("utils/build-product-detail-breadcrumb").buildProductDetailBreadcrumb;
-  const map=h.load("mappers/marketplace-product-details.mapper").mapMarketplaceProductDetails;
-  const raw={title_en:"English import title",title_fa:"",category:"",slug:"import"};
-  const partial=build(map(raw,false));
-  assert.equal(partial.at(-1).label,"English import title");
-  assert.equal(partial[2].label,"در حال مشخص‌شدن دسته‌بندی…");
-  assert.equal(partial[2].href,undefined);
-  const settled=build(map(raw,true));
-  assert.equal(settled.at(-1).label,"English import title");
-  assert.equal(settled[2].label,"دسته‌بندی مشخص نشده");
-  const translated=build(map({...raw,title_fa:"نام فارسی محصول",category:"کیف دوربین",category_id:1925},false));
-  assert.equal(translated.at(-1).label,"نام فارسی محصول");
-  assert.equal(translated[2].label,"کیف دوربین");
-  assert.equal(translated[2].href,"/products?category=1925&sort=newest");
-  for(const crumbs of [partial,settled,translated]) {
-    assert.ok(crumbs.every(item=>!item.label.includes("از بک")));
-  }
+test("progressive import breadcrumbs show the category as it becomes available", () => {
+  const h = harness();
+  const build = h.load("utils/build-product-detail-breadcrumb").buildProductDetailBreadcrumb;
+  const map = h.load("mappers/marketplace-product-details.mapper").mapMarketplaceProductDetails;
+  const raw = { title_en: "English import title", title_fa: "", category: "", slug: "import" };
+  const partial = build(map(raw, false));
+  assert.equal(partial.length, 2);
+  assert.equal(partial.at(-1).label, "در حال مشخص‌شدن دسته‌بندی…");
+  assert.equal(partial.at(-1).href, undefined);
+  const settled = build(map(raw, true));
+  assert.equal(settled.at(-1).label, "دسته‌بندی مشخص نشده");
+  const translated = build(map({ ...raw, title_fa: "نام فارسی محصول", category: "کیف دوربین", category_id: 1925 }, false));
+  assert.equal(translated.length, 2);
+  assert.equal(translated.at(-1).label, "کیف دوربین");
+  assert.equal(translated.at(-1).href, "/products?category=1925&sort=newest");
 });
 
 test("mobile specifications show four two-column rows and expand below the table without changing desktop rows",()=>{

@@ -1,5 +1,8 @@
 "use client";
 
+import BanknotesIcon from "@/features/user-panel/components/banknotes-icon";
+
+
 import Link from "next/link";
 import Image from "next/image";
 import profileMenu from "../assets/profile menu.svg";
@@ -15,6 +18,7 @@ const panelIcons = {
   orders: Package,
   payments: ClipboardList,
   wallet: Wallet,
+  remittances: BanknotesIcon,
   tickets: Tickets,
   comments: MessageCircle,
   favorites: Heart,

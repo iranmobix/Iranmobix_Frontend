@@ -6,7 +6,7 @@ import type { VerifyOtpPayload } from "../types/auth.payload.types";
 import type { VerifyOtpResult } from "../types/auth.api.types";
 
 type Options = {
-  onSuccess?: (data: VerifyOtpResult) => void;
+  onSuccess?: (data: VerifyOtpResult) => void | Promise<void>;
 
   onError?: (error: unknown) => void;
 };
@@ -16,7 +16,7 @@ export function useVerifyOtp(options?: Options) {
     mutationFn: (payload: VerifyOtpPayload) => verifyOtp(payload),
 
     onSuccess: (data) => {
-      options?.onSuccess?.(data);
+      return options?.onSuccess?.(data);
     },
 
     onError: (error) => {

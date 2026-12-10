@@ -1,3 +1,4 @@
+import ExpertChat from "@/features/support/components/expert-chat";
 import "./../globals.css";
 
 import ReactQueryProvider from "@/providers/react-query-provider";
@@ -13,6 +14,7 @@ export default function MainLayout({
         <Header />
         <main>{children}</main>
         <Footer />
+        <ExpertChat />
       </div>
     </ReactQueryProvider>
   );

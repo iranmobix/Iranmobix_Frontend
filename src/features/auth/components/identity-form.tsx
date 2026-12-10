@@ -47,8 +47,8 @@ export function IdentityForm({ onSuccess, loading }: IdentityFormProps) {
         />
 
         <div className="flex items-start justify-center self-stretch rounded-lg">
-          <Button type="submit" disabled={loading} className="h-10 w-full">
-            <span className="text-sm leading-5 font-semibold text-white">
+          <Button type="submit" disabled={loading} className="h-10 w-full bg-primary-700 text-white hover:bg-primary-600 disabled:bg-neutral-500">
+            <span className="text-mobile-label-l lg:text-desktop-label-l">
               {loading ? "در حال ارسال..." : "ارسال کد تایید"}
             </span>
           </Button>

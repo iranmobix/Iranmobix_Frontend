@@ -1,4 +1,33 @@
 import type { PanelPersonalInfo } from "../types/user-panel.types";
+export const FIRST_BIRTH_YEAR = 1300;
+
+export type PersianDate = { year: number; month: number; day: number };
+
+const persianCalendar = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
+  timeZone: "Asia/Tehran",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+});
+
+export function getPersianDate(date = new Date()): PersianDate {
+  const parts = Object.fromEntries(
+    persianCalendar.formatToParts(date).map(({ type, value }) => [type, Number(value)]),
+  );
+  return { year: parts.year, month: parts.month, day: parts.day };
+}
+
+export function getLastBirthDay(year: number, month: number, today: PersianDate) {
+  if (year === today.year && month === today.month) return today.day;
+  if (month <= 6) return 31;
+  if (month < 12) return 30;
+
+  // March 1 falls in Esfand. Advance to its potential 30th day to check for Nowruz.
+  const marchStart = new Date(Date.UTC(year + 622, 2, 1, 12));
+  marchStart.setUTCDate(31 - getPersianDate(marchStart).day);
+  return getPersianDate(marchStart).month === 12 ? 30 : 29;
+}
+
 export function validatePanelPersonalInfo(
   value: PanelPersonalInfo,
   options: { allowMissingCompanyNationalId?: boolean } = {},
@@ -31,7 +60,11 @@ export function validatePanelPersonalInfo(
     )
   )
     return "روز، ماه و سال تولد را به‌درستی وارد کنید.";
-  const [, month, day] = value.birthDate.split("/").map(Number);
-  if (month > 6 && day > 30) return "روز تولد برای این ماه معتبر نیست.";
+  const [year, month, day] = value.birthDate.split("/").map(Number);
+  const today = getPersianDate();
+  if (year < FIRST_BIRTH_YEAR || year > today.year ||
+    (year === today.year && (month > today.month || (month === today.month && day > today.day))))
+    return "تاریخ تولد نمی‌تواند در آینده باشد.";
+  if (day > getLastBirthDay(year, month, today)) return "روز تولد برای این ماه معتبر نیست.";
   return null;
 }

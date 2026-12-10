@@ -1,6 +1,7 @@
 "use client";
 import { getUserFacingError } from "../../../../shared/utils/user-facing-error";
 import CheckoutOrderTrackingRedirect from "./checkout-order-tracking-redirect";
+import CheckoutHawalaRedirect from "./checkout-hawala-redirect";
 import PageLoading from "@/shared/components/page-loading";
 import CheckoutDialog from "./checkout-dialog";
 import { checkoutPaymentApi } from "../../api/checkout-payment.api";
@@ -111,6 +112,7 @@ export default function CheckoutPaymentPage({
     !cancelled &&
     selectedAddress &&
     activeMethod &&
+    (activeMethod !== "foreign-transfer" || data?.hawalaTrackingCode) &&
     accepted &&
     !query.couponPending &&
     !payment.isPending &&
@@ -211,6 +213,8 @@ export default function CheckoutPaymentPage({
       }}
     />
   );
+  if (!needsLogin && payment.isSuccess && payment.variables?.tracking_code === trackingCode && payment.data.payment_type === "hawala" && data?.hawalaTrackingCode)
+    return <CheckoutHawalaRedirect trackingCode={data.hawalaTrackingCode} />;
   if (!needsLogin && (receiptSuccess || (payment.isSuccess && payment.data.payment_type === "wallet")))
     return <CheckoutOrderTrackingRedirect trackingCode={trackingCode} notice={receiptSuccess ? "receipt" : "wallet"} />;
   return (
@@ -379,6 +383,9 @@ export default function CheckoutPaymentPage({
                         onChange={setMethod}
                         onBankDetails={() => setBankOpen(true)}
                       />
+                      {activeMethod === "foreign-transfer" && !data.hawalaTrackingCode && (
+                        <p role="status" className="text-mobile-body-s leading-7 text-neutral-800 lg:text-desktop-body-s">اطلاعات پرداخت حواله هنوز آماده نیست؛ لطفاً کمی بعد دوباره بررسی کنید.</p>
+                      )}
                       <CheckoutContract
                         contract={data.contract}
                         accepted={accepted}

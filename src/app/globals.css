@@ -92,6 +92,7 @@
   ====================== */
 
   --color-success: var(--success);
+  --color-success-50: var(--success-50);
   --color-warning: var(--warning);
   --color-error: var(--error);
 
@@ -394,6 +395,7 @@
 
   /* Semantic */
   --success: #028e79;
+  --success-50: #CCE8E4;
   --warning: #ffbb32;
   --error: #de0105;
 

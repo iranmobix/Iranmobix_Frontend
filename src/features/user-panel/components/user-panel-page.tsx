@@ -17,6 +17,7 @@ import PanelFavorites from "./panel-favorites";
 import PanelComments from "./panel-comments";
 import PanelTickets from "./panel-tickets";
 import PanelWallet from "./panel-wallet";
+import PanelRemittances from "@/features/remittance/components/panel-remittances";
 import PanelPayments from "./panel-payments";
 import PanelOrders from "./panel-orders";
 import AccountEditDialog from "./account-edit-dialog";
@@ -101,6 +102,8 @@ export default function UserPanelPage({
             <PanelOrders initialOrderCode={initialOrderCode} paymentResult={paymentResult} />
           ) : section === "payments" ? (
             <PanelPayments />
+          ) : section === "remittances" ? (
+            <PanelRemittances />
           ) : section === "wallet" ? (
             <PanelWallet />
           ) : section === "tickets" ? (

@@ -1,25 +1,25 @@
 import { httpDelete, httpGet, httpPost } from "@/shared/api/http";
-import type { ProductListItemApi } from "@/features/product/types/api/product-list-api.types";
 
 export interface CustomerFavoritesApiResponse {
   count: number;
-  results: ProductListItemApi[];
+  results: unknown[];
 }
 
 export interface CustomerFavoriteChangeApiResponse {
   slug: string;
-  added: boolean;
-  removed: boolean;
+  added?: boolean;
+  removed?: boolean;
 }
 
 export const customerFavoritesApi = {
-  list() {
+  list(signal?: AbortSignal) {
     return httpGet<CustomerFavoritesApiResponse>(
       "/api/customer/favorites/profile/",
+      { signal },
     );
   },
   remove(slug: string) {
-    return httpDelete<void>(
+    return httpDelete<CustomerFavoriteChangeApiResponse | undefined>(
       `/api/customer/favorites/profile/${encodeURIComponent(slug)}/`,
     );
   },

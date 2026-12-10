@@ -44,9 +44,7 @@ Replace the mock adapter with an agreed backend API, update its API types and ma
 
 ## Ticket preview
 
-`panel-tickets.tsx` renders title search, five status styles, and an inline conversation detail screen. `panel-ticket-form.tsx` handles title/message validation, optional single JPG/JPEG/PNG/PDF attachment, and file picking or dropping up to 5 MB. `use-panel-tickets.ts` prepends created mock tickets to the in-memory list through the adapter/service/mapper layers. Only attachment metadata is retained; no file or support message is sent to a backend. Reload resets preview tickets. Replace provisional ticket types and the mock adapter when a real ticket API is provided.
-
-Ticket details use customer/support message bubbles and the shared reply form. Closed tickets hide the form and reject mock replies in the service. Replies append to the in-memory conversation and mark the ticket as processing. Support messages are sample fixtures; no real replies or file uploads are sent.
+`panel-tickets.tsx` lists the authenticated customer’s tickets from GET /api/customer/tickets/profile/. The list returns ticket codes, titles, dates, and statuses. Selecting a ticket loads its conversation from the detail endpoint. Creating a ticket or replying submits to the backend with the existing optional attachment. The list and detail caches are scoped to the logged-in session.
 
 ## Submitted comments
 

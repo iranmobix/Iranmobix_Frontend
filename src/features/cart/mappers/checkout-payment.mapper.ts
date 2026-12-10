@@ -65,6 +65,7 @@ export function mapCheckoutPayment(
             },
           ];
     return {
+      hawalaTrackingCode: dto.hawala_payment?.tracking_code ?? null,
       assignedExpert: dto.assigned_sales_expert,
       contract: dto.contract
         ? {

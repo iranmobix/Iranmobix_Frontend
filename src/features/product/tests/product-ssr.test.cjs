@@ -476,7 +476,7 @@ test("category breadcrumbs open the catalog with the exact category filter", asy
   detail.product.category = { id: category.id, name: category.name, slug: category.slug };
   const mapped = h.load("mappers/product-detail.mapper").mapProductDetail(detail);
   const crumbs = h.load("utils/build-product-detail-breadcrumb").buildProductDetailBreadcrumb(mapped);
-  assert.equal(crumbs[2].href, getHref(mapped.category.name, mapped.category.id));
+  assert.equal(crumbs.at(-1).href, getHref(mapped.category.name, mapped.category.id));
 });
 
 test("category name differences and missing categories do not produce a 404", async () => {

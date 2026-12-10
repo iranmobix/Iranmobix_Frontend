@@ -6,7 +6,6 @@ import type {
   PanelTicketInput,
   PanelTicketReplyInput,
 } from "../types/panel-ticket.types";
-import { userPanelMockApi } from "../api/user-panel.api.mock";
 import { customerProfileApi } from "../api/customer-profile.api";
 import { customerOrdersApi } from "../api/customer-orders.api";
 import { customerPaymentsApi } from "../api/customer-payments.api";
@@ -21,8 +20,6 @@ import {
   mapCustomerOrder,
   mapCustomerPayment,
   mapCustomerWallet,
-  mapPanelTicket,
-  mapPanelTicketMessage,
   mapCustomerTicket,
   mapCustomerComment,
   mapCustomerFavorite,
@@ -104,8 +101,8 @@ export const userPanelService = {
       throw mobileChangeError(issue);
     }
   },
-  async getFavorites() {
-    const response = await customerFavoritesApi.list();
+  async getFavorites(signal?: AbortSignal) {
+    const response = await customerFavoritesApi.list(signal);
     return response.results.map(mapCustomerFavorite);
   },
   async removeFavorite(slug: string) {
@@ -126,34 +123,27 @@ export const userPanelService = {
     const error = validateTicketFile(input.file);
     if (error) throw new Error(error);
     try {
-      if (input.ticket.fromBackend) {
-        return mapCustomerTicket(
-          await customerTicketsApi.reply(input.ticket.code, {
-            message,
-            file: input.file,
-          }),
-          input.ticket,
-          { title: "", message, file: input.file },
-        );
-      }
-      const reply = mapPanelTicketMessage(
-        await userPanelMockApi.replyToTicket({ message, file: input.file }),
+      return mapCustomerTicket(
+        await customerTicketsApi.reply(input.ticket.code, {
+          message,
+          file: input.file,
+        }),
+        input.ticket,
+        { title: "", message, file: input.file },
       );
-      return {
-        ...input.ticket,
-        status: "processing" as const,
-        messages: [...input.ticket.messages, reply],
-      };
     } catch (issue) {
       throw customerTicketError(issue);
     }
   },
-  async getTickets() {
-    return (await userPanelMockApi.getTickets()).map(mapPanelTicket);
+  async getTickets(signal?: AbortSignal) {
+    const tickets = await customerTicketsApi.list(signal);
+    return tickets.map(({ date, ...ticket }) =>
+      mapCustomerTicket({ ...ticket, created_date: date }),
+    );
   },
-  async getTicket(code: string, fallback?: PanelTicket) {
+  async getTicket(code: string, fallback?: PanelTicket, signal?: AbortSignal) {
     try {
-      return mapCustomerTicket(await customerTicketsApi.get(code), fallback);
+      return mapCustomerTicket(await customerTicketsApi.get(code, signal), fallback);
     } catch (issue) {
       throw customerTicketError(issue);
     }

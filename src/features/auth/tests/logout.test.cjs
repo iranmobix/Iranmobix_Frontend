@@ -8,6 +8,7 @@ const ts = require("typescript");
 function setup({ refresh = "refresh-token", request = async () => {} } = {}) {
   const calls = [];
   const modules = {
+    "@/features/support/services/chat-binding-session": { disconnectCustomerChat: async () => { calls.push(["disconnect-chat"]); return true; } },
     react: { useRef: (current) => ({ current }), useState: () => [false, (value) => calls.push(["pending", value])] },
     "next/navigation": { useRouter: () => ({ replace: (url) => calls.push(["navigate", url]) }) },
     "@tanstack/react-query": { useQueryClient: () => ({ clear: () => calls.push(["clear-cache"]) }) },
@@ -28,7 +29,7 @@ function setup({ refresh = "refresh-token", request = async () => {} } = {}) {
 test("logout revokes refresh before clearing tokens, cache and navigating to login", async () => {
   const h = setup();
   await h.logout();
-  assert.deepEqual(h.calls, [["pending", true], ["request", "refresh-token"], ["clear-tokens"], ["clear-cache"], ["navigate", "/login"]]);
+  assert.deepEqual(h.calls, [["pending", true], ["disconnect-chat"], ["request", "refresh-token"], ["clear-tokens"], ["clear-cache"], ["navigate", "/login"]]);
 });
 
 test("logout still ends the local session when the backend is unavailable", async () => {

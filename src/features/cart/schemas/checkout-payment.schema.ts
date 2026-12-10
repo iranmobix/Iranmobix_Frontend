@@ -223,6 +223,7 @@ const legacyCheckoutPaymentSchema = z.object({
 });
 
 const compactCheckoutPaymentSchema = z.object({
+  hawala_payment: z.object({ tracking_code: z.string().trim().min(1).max(32) }).nullish(),
   assigned_sales_expert: cartAssignedExpertSchema.nullish(),
   contract: z
     .object({

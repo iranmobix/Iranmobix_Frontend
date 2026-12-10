@@ -21,6 +21,7 @@ export interface PaymentOption {
   }>;
 }
 export interface CheckoutPayment {
+  hawalaTrackingCode?: string | null;
   assignedExpert?: CartAssignedExpert | null;
   orderId: number | null;
   trackingCode: string;

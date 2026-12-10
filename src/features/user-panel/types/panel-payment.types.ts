@@ -9,6 +9,7 @@ export interface PanelPayment {
 
 export interface CustomerPaymentApi {
   price?: string | null;
+  currency?: string | null;
   payment_method?: string | null;
   date?: string | null;
   time?: string | null;

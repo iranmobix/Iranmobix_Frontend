@@ -180,7 +180,7 @@ export default function PanelTicketDetails({
             onCancel={onBack}
             onSend={async (input) => {
               await onReply(input);
-              setNotice("پاسخ در پیش‌نمایش ثبت شد.");
+              setNotice("پاسخ شما ثبت شد.");
             }}
           />
         </div>

@@ -1,15 +1,8 @@
-import React from "react";
+import type { ReactNode } from "react";
+import styles from "./login-layout.module.css";
 
-export default function LoginLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <main className="min-h-svh bg-[#F6F5F3] p-1.5 sm:p-2">
-      <div className="mx-auto flex min-h-[calc(100svh-12px)] w-full max-w-[1600px] overflow-hidden rounded-md bg-white sm:min-h-[calc(100svh-16px)]">
-        {children}
-      </div>
-    </main>
-  );
+export default function LoginLayout({ children }: { children: ReactNode }) {
+  return <main className={styles.page} dir="rtl">
+    <div className={styles.card}>{children}</div>
+  </main>;
 }

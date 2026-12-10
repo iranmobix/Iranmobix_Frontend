@@ -5,9 +5,10 @@ import { useEffect, useRef } from "react";
 type OtpInputProps = {
   value: string;
   onChange: (value: string) => void;
+  variant?: "default" | "page";
 };
 
-export default function OtpInput({ value, onChange }: OtpInputProps) {
+export default function OtpInput({ value, onChange, variant = "default" }: OtpInputProps) {
   const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
 
   const otp = value.split("").slice(0, 6);
@@ -93,7 +94,7 @@ export default function OtpInput({ value, onChange }: OtpInputProps) {
   };
 
   return (
-    <div dir="ltr" className="flex w-full justify-between gap-2 sm:gap-3">
+    <div dir="ltr" className={"flex w-full justify-between gap-2 " + (variant === "page" ? "" : "sm:gap-3")}>
       {Array.from({ length: 6 }).map((_, index) => (
         <input
           key={index}
@@ -108,7 +109,10 @@ export default function OtpInput({ value, onChange }: OtpInputProps) {
           onClick={(e) => e.currentTarget.select()}
           maxLength={1}
           inputMode="numeric"
-          className="h-10 min-w-0 flex-1 rounded-md border border-primary-600 text-center sm:h-12"
+          aria-label={"رقم " + (index + 1) + " کد تأیید"}
+          className={variant === "page"
+            ? "h-11 min-w-0 flex-1 rounded-md border bg-transparent text-center text-mobile-label-m text-neutral-900 outline-none focus:border-primary-500 lg:text-desktop-label-m " + (otp[index] ? "border-primary-500" : "border-neutral-300")
+            : "h-10 min-w-0 flex-1 rounded-md border border-primary-600 text-center sm:h-12"}
         />
       ))}
     </div>

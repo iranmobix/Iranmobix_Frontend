@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { disconnectCustomerChat } from "@/features/support/services/chat-binding-session";
 import { authApi } from "../api/auth.api";
 import { tokenStorage } from "../utils/token-storage";
 
@@ -17,6 +18,7 @@ export function useLogout() {
     locked.current = true;
     setIsLoggingOut(true);
     try {
+      await disconnectCustomerChat();
       const refresh = tokenStorage.getRefreshToken();
       if (refresh) await authApi.logout(refresh);
     } catch {

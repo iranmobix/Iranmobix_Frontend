@@ -2357,7 +2357,7 @@ function onlineSessionFixture() {
   };
 }
 
-test("online checkout sends gateway/address/coupon and uses the returned redirect without creating another session", async () => {
+test("online checkout sends only the contracted fields and uses the returned redirect", async () => {
   const session = onlineSessionFixture();
   const h = harness({
     post: () => ({
@@ -2376,32 +2376,20 @@ test("online checkout sends gateway/address/coupon and uses the returned redirec
   assert.equal(result.redirect.method, "POST");
   assert.equal(result.redirect.fields.RefId, "ABC");
   assert.equal(h.requests.length, 1);
-  assert.equal(h.requests[0].body.gateway_code, "mellat");
-  assert.equal(h.requests[0].body.coupon_code, "SAVE10");
+  assert.equal(h.requests[0].body.gateway_code, undefined);
+  assert.equal(h.requests[0].body.coupon_code, undefined);
+  assert.equal(h.requests[0].body.final_amount, undefined);
   assert.equal(h.requests[0].body.address_id, 12);
 });
 
-test("online checkout creates a normalized session when checkout only supplies the order", async () => {
-  const h = harness({
-    post: (url) =>
-      url.includes("/session/")
-        ? onlineSessionFixture()
-        : {
-            order: { id: 30 },
-            payment_type: "online",
-            idempotent_replay: false,
-            next_action: { type: "connect_online_gateway" },
-          },
-  });
-  const result = await h
-    .load("services/online-payment.service")
-    .startOnlinePayment(onlineCheckoutInput());
-  assert.equal(result.paymentId, 42);
-  assert.equal(
-    h.requests[1].url,
-    "/api/customer/orders/30/payment/online/session/",
-  );
-  assert.deepEqual(h.requests[1].body, { gateway_code: "mellat" });
+test("a missing redirect fails without creating a legacy session or another payment", async () => {
+  const h = harness({post: () => ({
+    order: {id: 30}, payment: {id: 42}, payment_type: "online",
+    online_payment: {}, next_action: {type: "connect_online_gateway"},
+  })});
+  await assert.rejects(h.load("services/online-payment.service").startOnlinePayment(onlineCheckoutInput()));
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.requests[0].url, "/api/customer/checkout/payment/test-order/");
 });
 
 test("online checkout rejects unsafe or mismatched redirects", async () => {
@@ -2438,37 +2426,35 @@ test("online checkout rejects unsafe or mismatched redirects", async () => {
   );
 });
 
-test("finalization uses the server verified payment and preserves failure instead of claiming success", async () => {
-  const response = {
-    success: false,
-    message: "Not verified",
-    status: "pending",
-    order_id: 30,
-    payment_id: 42,
-    tracking_code: "test-order",
-  };
-  const h = harness({ post: () => response });
-  const finalize = h.load(
-    "services/online-payment.service",
-  ).finalizeOnlinePayment;
-  const result = await finalize(42);
-  assert.equal(result.success, false);
-  assert.equal(result.message, "Not verified");
-  assert.equal(
-    h.requests[0].url,
-    "/api/customer/checkout/online-payments/42/finalize/",
-  );
-  assert.equal(h.requests[0].body, undefined);
+test("callback verification precedes finalize; only paid payments may finalize and failures never start another payment", async () => {
+  const finalized = {success: true, status: "finalized", message: "Order finalized", order_id: 30, payment_id: 42, tracking_code: "test-order"};
+  const paid = {success: true, status: "paid", payment_id: 42, order_id: 30};
+  const h = harness({get: () => paid, post: () => finalized});
+  const finalize = h.load("services/online-payment.service").finalizeOnlinePayment;
+  assert.equal((await finalize(42)).status, "finalized");
+  assert.deepEqual(h.requests.map(r => [r.method, r.url]), [
+    ["GET", "/api/customer/checkout/online-payments/42/callback/"],
+    ["POST", "/api/customer/checkout/online-payments/42/finalize/"],
+  ]);
+  assert.equal(h.requests[0].config.headers.Accept, "application/json");
+  assert.equal(h.requests[1].config.headers.Accept, "application/json");
+  assert.equal(h.requests[1].body, undefined);
   await assert.rejects(finalize(0));
-  assert.equal(h.requests.length, 1);
-  const mismatched = harness({
-    post: () => ({ ...response, success: true, payment_id: 43 }),
-  });
-  await assert.rejects(
-    mismatched
-      .load("services/online-payment.service")
-      .finalizeOnlinePayment(42),
-  );
+  assert.equal(h.requests.length, 2);
+  for (const verification of [
+    {...paid, success: false, message: "Not verified"},
+    {...paid, status: "pending"},
+    {...paid, payment_id: 43},
+  ]) {
+    const blocked = harness({get: () => verification});
+    await assert.rejects(blocked.load("services/online-payment.service").finalizeOnlinePayment(42));
+    assert.deepEqual(blocked.requests.map(r => r.method), ["GET"]);
+  }
+  const rejected = harness({get: () => paid, post: () => ({...finalized, success: false, message: "Cannot finalize"})});
+  await assert.rejects(rejected.load("services/online-payment.service").finalizeOnlinePayment(42), /Cannot finalize/);
+  const mismatch = harness({get: () => paid, post: () => ({...finalized, payment_id: 43})});
+  await assert.rejects(mismatch.load("services/online-payment.service").finalizeOnlinePayment(42));
+  assert.equal(mismatch.requests.length, 2);
 });
 
 test("gateway redirects support GET fields and a hidden POST form without exposing authorization", () => {
@@ -3147,18 +3133,20 @@ test("online payment delegates gateway selection to backend for direct redirects
   assert.equal(h.requests[0].body.gateway_code,undefined);
   assert.ok(!JSON.stringify(h.requests[0].body).includes("gateway_code"));
 });
-test("online fallback session also lets backend choose without fetching gateway list",async()=>{
-  const h=harness({post:url=>url.includes("/session/") ? {...onlineSessionFixture(),gateway_code:"backend-default"} : {
-    order:{id:30},payment_type:"online",idempotent_replay:false,next_action:{type:"connect_online_gateway"},
-  }});
-  const {gateway_code,...input}=onlineCheckoutInput();
-  assert.equal(typeof gateway_code, "string");
-  const result=await h.load("services/online-payment.service").startOnlinePayment(input);
-  assert.equal(result.paymentId,42);
-  assert.equal(h.requests.length,2);
-  assert.deepEqual(h.requests[1].body,{});
-  assert.ok(h.requests.every(request=>request.method==="POST"));
+test("compact Zibal response works without legacy order metadata and defaults to GET", async () => {
+  const h = harness({post: () => ({
+    payment: {id: 42},
+    online_payment: {redirect: {url: "https://gateway.zibal.ir/start/123"}},
+  })});
+  const result = await h.load("services/online-payment.service").startOnlinePayment(onlineCheckoutInput());
+  assert.equal(result.paymentId, 42);
+  assert.equal(result.orderId, null);
+  assert.equal(result.redirect.method, "GET");
+  assert.deepEqual(result.redirect.fields, {});
+  assert.equal(h.requests.length, 1);
+  assert.deepEqual(h.requests[0].body, {tracking_code: "test-order", payment_type: "online", address_id: 12, contract_accepted: true});
 });
+
 test("online hook requires no gateway discovery and preserves redirect and session protections",async()=>{
   let options,saved,redirect;
   const h=harness({modules:{
@@ -3275,4 +3263,36 @@ test("cart hides missing item Iran prices and keeps the quote message in the unp
   const validItem=renderToStaticMarkup(React.createElement(Item,{item:{...cart.items[0],deliveryPriceToman:"0"}}));
   assert.ok(!validItem.includes(message));
   assert.ok(validItem.includes("قیمت تحویل در ایران:"));
+});
+
+test("checkout preserves the existing hawala tracking code without confusing it with the order code", () => {
+  const h = harness();
+  const raw = approvedShippingPaymentFixture();
+  raw.hawala_payment = { tracking_code: "HW-2110E46D23CFCBD8" };
+  const schema = h.load("schemas/checkout-payment.schema").checkoutPaymentSchema;
+  const map = h.load("mappers/checkout-payment.mapper").mapCheckoutPayment;
+  assert.equal(map(schema.parse(raw), "order-46").hawalaTrackingCode, "HW-2110E46D23CFCBD8");
+  delete raw.hawala_payment;
+  assert.equal(map(schema.parse(raw), "order-46").hawalaTrackingCode, null);
+  raw.hawala_payment = null;
+  assert.equal(map(schema.parse(raw), "order-46").hawalaTrackingCode, null);
+  raw.hawala_payment = { tracking_code: "" };
+  assert.equal(schema.safeParse(raw).success, false);
+});
+
+test("successful hawala checkout redirects to its existing receipt-upload page and offers a fallback link", () => {
+  const paths = [], effects = [];
+  const React = require("react");
+  const h = harness({render: true, modules: {
+    react: {...React, useEffect: effect => effects.push(effect)},
+    "next/navigation": {useRouter: () => ({replace: path => paths.push(path)})},
+    "@/shared/components/page-loading": {__esModule: true, default: () => null},
+  }});
+  const Redirect = h.load("components/checkout/checkout-hawala-redirect").default;
+  const html = require("react-dom/server").renderToStaticMarkup(React.createElement(Redirect, {trackingCode: "HW-2110E46D23CFCBD8"}));
+  assert.equal(paths.length, 0);
+  effects.forEach(effect => effect());
+  assert.deepEqual(paths, ["/remittance/payment/HW-2110E46D23CFCBD8"]);
+  assert.ok(html.includes('href="/remittance/payment/HW-2110E46D23CFCBD8"'));
+  assert.equal(h.requests.length, 0);
 });
